@@ -10,7 +10,7 @@ the package. The only dependency is `ffi`.
 
 | platform | requirement |
 | --- | --- |
-| Android | minSdk 24 (arm64-v8a, x86_64) |
+| Android | minSdk 24 (arm64-v8a, armeabi-v7a, x86_64) |
 | iOS | 13.0+ |
 | macOS | 10.15+ (arm64, x86_64) |
 | Windows | x64 |

@@ -25,6 +25,7 @@ Redistributed in this package:
 | --- | --- |
 | `src/include/tensorflow/**` | C/C++ headers from TensorFlow 2.19.0, a headers-only subset of the upstream tree, used to compile this package's native sources |
 | `android/src/main/jniLibs/arm64-v8a/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime, with its SONAME set to the file name |
+| `android/src/main/jniLibs/armeabi-v7a/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime, with its SONAME set to the file name |
 | `android/src/main/jniLibs/x86_64/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime, with its SONAME set to the file name |
 | `ios/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework` | Prebuilt TensorFlow Lite C runtime (`ios-arm64`, `ios-arm64_x86_64-simulator`) with a flattened copy of the C API headers |
 | `macos/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework` | Prebuilt TensorFlow Lite C runtime (`macos-arm64_x86_64`) with a flattened copy of the C API headers |

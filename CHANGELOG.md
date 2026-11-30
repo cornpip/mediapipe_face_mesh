@@ -1,5 +1,8 @@
-## 3.3.1-wip
+## 3.4.0-wip
 
+- add Android `armeabi-v7a` (32-bit ARM) support
+  - an app that restricted `abiFilters` to `arm64-v8a` and `x86_64` because
+    of this plugin can drop that restriction
 - import `package:flutter/widgets.dart` instead of the deprecated
   `package:flutter/material.dart` in `FaceDetectionPainter` and
   `FaceMeshPainter`
