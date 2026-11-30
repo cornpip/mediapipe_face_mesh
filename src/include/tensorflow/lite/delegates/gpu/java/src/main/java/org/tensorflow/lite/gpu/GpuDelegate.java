@@ -13,7 +13,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
 
-package src.include.tensorflow.lite.delegates.gpu.java.src.main.java.org.tensorflow.lite.gpu;
+package org.tensorflow.lite.gpu;
 
 import org.tensorflow.lite.Delegate;
 import org.tensorflow.lite.annotations.UsedByReflection;

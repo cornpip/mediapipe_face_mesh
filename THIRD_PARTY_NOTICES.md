@@ -23,7 +23,7 @@ Redistributed in this package:
 
 | Path | Contents |
 | --- | --- |
-| `src/include/tensorflow/**` | C/C++ headers from TensorFlow 2.19.0, a headers-only subset of the upstream tree, used to compile this package's native sources |
+| `src/include/tensorflow/**` | A subset of the TensorFlow source tree at the commit the runtimes are built from. The package's native sources compile against the headers in it |
 | `android/src/main/jniLibs/arm64-v8a/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime, with its SONAME set to the file name |
 | `android/src/main/jniLibs/armeabi-v7a/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime, with its SONAME set to the file name |
 | `android/src/main/jniLibs/x86_64/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime, with its SONAME set to the file name |
@@ -40,7 +40,7 @@ What each redistributed TensorFlow Lite component was built from.
 
 | Component | TensorFlow | MediaPipe | XNNPACK | XNNPACK kernels compiled out | Build recipe |
 | --- | --- | --- | --- | --- | --- |
-| Headers in `src/include` | 2.19.0 | not used | not applicable | not applicable | not applicable |
+| Headers in `src/include` | `fad6b3c` | not used | not applicable | not applicable | not applicable |
 | Android `arm64-v8a` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI, i8mm | `tool/tflite_runtime/android/` |
 | Android `armeabi-v7a` | `fad6b3c` | `e2f6a19` | `68167d1` | none (the kernels in this column do not exist for 32-bit Arm) | `tool/tflite_runtime/android/` |
 | Android `x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | AVX512-AMX | `tool/tflite_runtime/android/` |

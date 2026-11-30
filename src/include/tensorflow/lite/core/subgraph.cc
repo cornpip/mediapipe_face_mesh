@@ -322,7 +322,6 @@ void Subgraph::CleanupNode(int node_index) {
   TfLiteIntArrayFree(node.intermediates);
   if (node.builtin_data) free(node.builtin_data);
   OpFree(registration, node.user_data);
-  node.user_data = nullptr;
   node.builtin_data = nullptr;
 }
 
@@ -524,7 +523,7 @@ TfLiteStatus Subgraph::ReplaceNodeSubsetsWithDelegateKernels(
 
   // The subgraph is taking ownership of the external registration, in case the
   // user has supplied an opaque delegate.
-  if (TfLiteDelegateIsOpaque(delegate)) {
+  if (TfLiteDelegateHasValidOpaqueDelegateBuilder(delegate)) {
     // If the user has supplied an opaque delegate, then they _must_ also use
     // TfLiteOperator.
     if (!registration.registration_external) {
@@ -595,7 +594,7 @@ TfLiteStatus Subgraph::ReplaceNodeSubsetsWithDelegateKernels(
         int node_index;
 
         void* delegate_params = nullptr;
-        if (TfLiteDelegateIsOpaque(delegate)) {
+        if (TfLiteDelegateHasValidOpaqueDelegateBuilder(delegate)) {
           TfLiteOpaqueDelegateParams* opaque_params =
               CreateOpaqueDelegateParams(delegate, node_subset);
           delegate_params = opaque_params;
@@ -992,8 +991,7 @@ TfLiteStatus Subgraph::AllocateTensors(InliningStrategy auto_inline) {
   TF_LITE_ENSURE_STATUS(RedoAllDelegates());
 
   if (options_ && options_->GetShloCompositeInlining() &&
-      auto_inline == InliningStrategy::kAutoInline &&
-      !IsDelegationSkippable() && !IsFullyDelegated()) {
+      auto_inline == InliningStrategy::kAutoInline) {
     TF_LITE_ENSURE_STATUS(InlineCompositeNodes());
   }
 
@@ -1145,17 +1143,7 @@ TfLiteStatus Subgraph::AddNodeWithParameters(
     node.user_data = OpInit(
         *registration, static_cast<const char*>(builtin_data_deleter.get()), 0);
   }
-  if (node.user_data == TfLiteKernelInitFailed()) {
-    // Delegate kernels may fail to initialize. Return an error to the caller in
-    // this case.
-    node.user_data = nullptr;
-    TfLiteIntArrayFree(node.inputs);
-    TfLiteIntArrayFree(node.outputs);
-    TfLiteIntArrayFree(node.intermediates);
-    TfLiteIntArrayFree(node.temporaries);
-    ReportError("Failed to initialize kernel.");
-    return kTfLiteError;
-  }
+
   node.builtin_data = builtin_data_deleter.release();
 
   if (registration->builtin_code == BuiltinOperator_CUSTOM) {
@@ -1918,7 +1906,7 @@ TfLiteStatus Subgraph::SetTensorParametersReadOnly(
     int tensor_index, TfLiteType type, const char* name, const size_t ndims,
     const int* dims, TfLiteQuantization quantization, const char* buffer,
     size_t bytes, const Allocation* allocation, TfLiteSparsity* sparsity,
-    const size_t buffer_identifier, const size_t external_buffer_id) {
+    const size_t buffer_identifier) {
   // Ensure quantization cleanup on failure.
   ScopedTfLiteQuantization scoped_quantization(&quantization);
   ScopedTfLiteSparsity scoped_sparsity(sparsity);
@@ -1968,10 +1956,6 @@ TfLiteStatus Subgraph::SetTensorParametersReadOnly(
   }
   if (buffer_identifier != kTfLiteNoBufferIdentifier) {
     tensor_buffer_identifiers_[tensor_index] = buffer_identifier;
-  }
-  if (external_buffer_id != kTfLiteNoBufferIdentifier &&
-      external_buffer_id != 0) {
-    tensor_external_buffer_ids_[tensor_index] = external_buffer_id;
   }
   return kTfLiteOk;
 }
@@ -2354,11 +2338,11 @@ TfLiteStatus Subgraph::ReplaceNodeWithSubgraph(
     int cloned_node_index = -1;
     // Note: it is safe to pass &decom_reg because it will be **copied**
     // into the new node.
-    TF_LITE_ENSURE_STATUS(AddNodeWithParameters(
-        node_inputs, node_outputs, node_intermediates,
-        (const char*)decomp_node.custom_initial_data,
-        decomp_node.custom_initial_data_size, cloned_node_builtin_data,
-        &decom_reg, &cloned_node_index));
+    AddNodeWithParameters(node_inputs, node_outputs, node_intermediates,
+                          (const char*)decomp_node.custom_initial_data,
+                          decomp_node.custom_initial_data_size,
+                          cloned_node_builtin_data, &decom_reg,
+                          &cloned_node_index);
     // AddNodeWithParameter adds the node to the execution plan which we
     // don't want.
     execution_plan_.pop_back();
@@ -2489,11 +2473,9 @@ TfLiteStatus Subgraph::ModifyGraphWithDelegateImpl(TfLiteDelegate* delegate) {
   // Restore delegation state if applicable.
   TF_LITE_ENSURE_STATUS(RedoAllDelegates());
 
-  int64_t delegate_flags = TfLiteDelegateGetFlagsInternal(delegate);
   const bool delegate_supports_dynamic_shapes =
-      delegate_flags & kTfLiteDelegateFlagsAllowDynamicTensors;
-  const bool hint_fully_delegated_to_single_delegate =
-      delegate_flags & kTfLiteDelegateFlagsHintFullyDelegatedToSingleDelegate;
+      TfLiteDelegateGetFlagsInternal(delegate) &
+      kTfLiteDelegateFlagsAllowDynamicTensors;
   const auto pre_delegation_state = state_;
 
   if (state_ == kStateInvokableAndImmutable) {
@@ -2502,8 +2484,7 @@ TfLiteStatus Subgraph::ModifyGraphWithDelegateImpl(TfLiteDelegate* delegate) {
     // tensors.
     // Reset the state to force tensor/op reallocation.
     state_ = kStateUninvokable;
-  } else if (!delegate_supports_dynamic_shapes &&
-             !hint_fully_delegated_to_single_delegate) {
+  } else if (!delegate_supports_dynamic_shapes) {
     // Check if graph has dynamic tensors by preparing ops.
     int last_execution_plan_index_prepared;
     TF_LITE_ENSURE_STATUS(PrepareOpsStartingAt(
@@ -2536,25 +2517,15 @@ TfLiteStatus Subgraph::ModifyGraphWithDelegateImpl(TfLiteDelegate* delegate) {
   SwitchToKernelContext();
   TF_LITE_ENSURE_STATUS(reset_delegation_if_not_ok(status));
 
-  if (hint_fully_delegated_to_single_delegate && !IsFullyDelegated()) {
-    ReportError(
-        "Hint fully delegated to single delegate is set, but the graph is not "
-        "fully delegated.");
-    return kTfLiteApplicationError;
-  }
-
   // STEP 3: Leave graph in consistent state based on delegate & previous state.
   // ===========================================================================
 
   if (!delegate_supports_dynamic_shapes) {
     // CASE 1: Current delegate does not support dynamic shapes.
     // Reset the state to force tensor/op reallocation.
-    if (!hint_fully_delegated_to_single_delegate) {
-      state_ = kStateUninvokable;
-      TF_LITE_ENSURE_STATUS(
-          reset_delegation_if_not_ok(EnsureMemoryAllocations()));
-    }
-
+    state_ = kStateUninvokable;
+    TF_LITE_ENSURE_STATUS(
+        reset_delegation_if_not_ok(EnsureMemoryAllocations()));
     // After using a delegate which doesn't support dynamic tensors, make the
     // entire graph immutable.
     state_ = kStateInvokableAndImmutable;

@@ -211,7 +211,7 @@ bool CheckZeroPointForPerChannelQuantization(
   // be 8.
   for (int c = 0; c < quantization_zero_point.size; c++) {
     const int zero_point = quantization_zero_point.data[c];
-    if (zero_point != 0 && (tensor.type != kTfLiteInt4 || zero_point != 8)) {
+    if (zero_point != 0 && (tensor.type != kTfLiteInt4 && zero_point != 8)) {
       TF_LITE_KERNEL_LOG(context,
                          "unsupported zero-point value (%d) in channel %d of "
                          "%s tensor %d in XNNPACK delegate",
@@ -268,8 +268,7 @@ xnn_datatype GetXNNPackDatatype(TfLiteContext* context,
       return xnn_datatype_quint8;
     }
     case kTfLiteInt8:
-    case kTfLiteInt4:
-    case kTfLiteInt2: {
+    case kTfLiteInt4: {
       switch (tensor.quantization.type) {
         case kTfLiteAffineQuantization: {
           const auto quantization_params =
@@ -321,8 +320,6 @@ xnn_datatype GetXNNPackDatatype(TfLiteContext* context,
               return xnn_datatype_qcint8;
             case kTfLiteInt4:
               return xnn_datatype_qcint4;
-            case kTfLiteInt2:
-              return xnn_datatype_qcint2;
             default:
               // Outermost switch prevents this
               TFL_UNREACHABLE();
@@ -531,22 +528,6 @@ TfLiteStatus DefineXNNPACKValue(TfLiteContext* context, xnn_subgraph_t subgraph,
           dims.size(), dims.data(), data, XNN_INVALID_VALUE_ID, flags,
           xnnpack_id);
     } break;
-    case xnn_datatype_qcint2: {
-      status = xnn_define_channelwise_quantized_tensor_value_v3(
-          subgraph, datatype,
-          static_cast<const TfLiteAffineQuantization*>(
-              tensor.quantization.params)
-              ->zero_point->data[0],
-          static_cast<const TfLiteAffineQuantization*>(
-              tensor.quantization.params)
-              ->scale->data,
-          dims.size(),
-          static_cast<const TfLiteAffineQuantization*>(
-              tensor.quantization.params)
-              ->quantized_dimension,
-          dims.data(), data, XNN_INVALID_VALUE_ID, flags, xnnpack_id,
-          /*channelwise_zero_point=*/nullptr);
-    } break;
     case xnn_datatype_qcint4:
     case xnn_datatype_qcint8:
     case xnn_datatype_qcint32:
@@ -646,14 +627,16 @@ class Delegate {
       if (!weight_cache_provider_->IsActive() &&
           (options_.weight_cache_file_path ||
            options_.weight_cache_file_descriptor > 0)) {
+        const char* const file_path = options_.weight_cache_file_path
+                                          ? options_.weight_cache_file_path
+                                          : "unknown path";
         // See TfLiteXNNPackDelegateOptions::weight_cache_file_descriptor
         // comment for > 0 check.
-        FileDescriptor fd;
-        if (options_.weight_cache_file_descriptor > 0) {
-          fd.Reset(options_.weight_cache_file_descriptor);
-        }
-        if (!weight_cache_provider_->LoadOrStartBuild(
-                options_.weight_cache_file_path, std::move(fd))) {
+        FileDescriptor fd(options_.weight_cache_file_descriptor > 0
+                              ? options_.weight_cache_file_descriptor
+                              : -1);
+        if (!weight_cache_provider_->LoadOrStartBuild(file_path,
+                                                      std::move(fd))) {
           TFLITE_LOG_PROD(tflite::TFLITE_LOG_ERROR,
                           "XNNPack weight cache could neither be loaded from "
                           "or saved to '%s'. Check that this location is "
@@ -710,12 +693,6 @@ class Delegate {
 #endif
   }
 
-  bool disable_dynamically_quantized_ops() const {
-    return (options_.flags &
-            TFLITE_XNNPACK_DELEGATE_FLAG_DISABLE_DYNAMICALLY_QUANTIZED_OPS) !=
-           0;
-  }
-
   bool enable_latest_operators() const {
 #ifdef XNNPACK_DELEGATE_USE_LATEST_OPS
     return true;
@@ -726,16 +703,12 @@ class Delegate {
   }
 
   bool enable_subgraph_reshaping() const {
-    if (options_.flags &
-        TFLITE_XNNPACK_DELEGATE_FLAG_ENABLE_SUBGRAPH_RESHAPING) {
-      TFLITE_LOG_PROD_ONCE(
-          tflite::TFLITE_LOG_ERROR,
-          "Subgraph reshaping is enabled by default, "
-          "TFLITE_XNNPACK_DELEGATE_FLAG_ENABLE_SUBGRAPH_RESHAPING is "
-          "deprecated and will be removed in the future.");
-    }
     return (options_.flags &
             TFLITE_XNNPACK_DELEGATE_FLAG_DISABLE_SUBGRAPH_RESHAPING) == 0;
+  }
+
+  bool enable_slinky() const {
+    return (options_.flags & TFLITE_XNNPACK_DELEGATE_FLAG_ENABLE_SLINKY) != 0;
   }
 
   uint32_t runtime_flags() const { return options_.runtime_flags; }
@@ -1167,7 +1140,7 @@ class Subgraph {
     }
 
     xnn_runtime_t runtime_ptr = nullptr;
-    uint32_t flags = XNN_FLAG_DONT_SPIN_WORKERS;
+    uint32_t flags = XNN_FLAG_YIELD_WORKERS;
     if (has_sparse_weights) {
       flags |= XNN_FLAG_HINT_SPARSE_INFERENCE;
     }
@@ -1200,6 +1173,11 @@ class Subgraph {
     }
     if (context->profiler) {
       flags |= XNN_FLAG_BASIC_PROFILING;
+    }
+    if (delegate.enable_slinky()) {
+      // TODO: this flag isn't yet part of the public XNNPACK API
+      constexpr uint32_t XNN_FLAG_SLINKY_ENABLED = 0x40000000;
+      flags |= XNN_FLAG_SLINKY_ENABLED;
     }
     flags |= delegate.runtime_flags();
 
@@ -2247,21 +2225,18 @@ class Subgraph {
     return kTfLiteError;
   }
 
-  static TfLiteStatus CheckTensorFilterType(const Delegate& delegate,
-                                            TfLiteContext* context,
-                                            const TfLiteTensor& tensor,
-                                            int expected_quantized_dimension,
-                                            int tensor_index, int node_index) {
+  static TfLiteStatus CheckTensorFloat32OrFloat16OrQCInt4OrQCInt8Type(
+      const Delegate& delegate, TfLiteContext* context,
+      const TfLiteTensor& tensor, int expected_quantized_dimension,
+      int tensor_index, int node_index) {
     switch (tensor.type) {
       case kTfLiteFloat32:
       case kTfLiteFloat16:
         return kTfLiteOk;
-      case kTfLiteInt2:
       case kTfLiteInt4:
       case kTfLiteInt8:
         if (delegate.support_signed_8bit_quantization() &&
-            (kTfLiteInt8 == tensor.type || kTfLiteInt4 == tensor.type ||
-             kTfLiteInt2 == tensor.type)) {
+            (kTfLiteInt8 == tensor.type || kTfLiteInt4 == tensor.type)) {
           switch (tensor.quantization.type) {
             case kTfLiteAffineQuantization: {
               const TfLiteAffineQuantization* quantization_params =
@@ -2294,20 +2269,6 @@ class Subgraph {
                 TF_LITE_MAYBE_KERNEL_LOG(
                     context,
                     "4 bit weights must be per channel and not per tensor "
-                    "quantized in channel #%" PRId32
-                    " in tensor #%d in node #%d",
-                    quantization_params->quantized_dimension, tensor_index,
-                    node_index);
-                return kTfLiteError;
-              } else if (tensor.type == kTfLiteInt2 &&
-                         quantization_params->scale->size !=
-                             SizeOfDimension(
-                                 &tensor,
-                                 quantization_params->quantized_dimension)) {
-                // Only per channel quantized 2 bit weights are supported.
-                TF_LITE_MAYBE_KERNEL_LOG(
-                    context,
-                    "2 bit weights must be per channel and not per tensor "
                     "quantized in channel #%" PRId32
                     " in tensor #%d in node #%d",
                     quantization_params->quantized_dimension, tensor_index,
@@ -3239,11 +3200,8 @@ class Subgraph {
     if (subgraph != nullptr) {
       xnn_status status = xnn_status_success;
       if (pool_params->filter_height == 1 && pool_params->filter_width == 1) {
-        xnn_unary_params clamp_params;
-        clamp_params.clamp.min = output_min;
-        clamp_params.clamp.max = output_max;
-        status = xnn_define_unary(
-            subgraph, xnn_unary_clamp, &clamp_params,
+        status = xnn_define_clamp(
+            subgraph, output_min, output_max,
             /*input_id=*/input_output_tensors.at(node->inputs->data[0]),
             /*output_id=*/input_output_tensors.at(node->outputs->data[0]),
             /*flags=*/0);
@@ -3282,10 +3240,8 @@ class Subgraph {
       const std::unordered_map<int, uint32_t>& input_output_tensors) {
     // Check the input tensor types.
     const TfLiteTensor& input_a = tensors[node->inputs->data[0]];
-    TF_LITE_ENSURE_STATUS(CheckTensorFloat32OrQUInt8Type(
-        delegate, logging_context, input_a, node->inputs->data[0], node_index));
-    const xnn_datatype input_a_datatype =
-        GetXNNPackDatatype(logging_context, input_a, node->inputs->data[0]);
+    TF_LITE_ENSURE_STATUS(CheckTensorFloat32Type(
+        logging_context, input_a, node->inputs->data[0], node_index));
     const TfLiteTensor& input_b = tensors[node->inputs->data[1]];
     TF_LITE_ENSURE_STATUS(CheckTensorFloat32OrQCInt8Type(
         delegate, logging_context, input_b,
@@ -3293,8 +3249,6 @@ class Subgraph {
             ? NumDimensions(&input_b) - 2
             : NumDimensions(&input_b) - 1,
         node->inputs->data[1], node_index));
-    const xnn_datatype input_b_datatype =
-        GetXNNPackDatatype(logging_context, input_b, node->inputs->data[1]);
 
     // Check whether input_a will be quantized dynamically.
     const bool dynamically_quantized =
@@ -3302,16 +3256,8 @@ class Subgraph {
 
     // Check the output tensor type.
     const TfLiteTensor& output_tensor = tensors[node->outputs->data[0]];
-    TF_LITE_ENSURE_STATUS(
-        CheckTensorFloat32OrQUInt8Type(delegate, logging_context, output_tensor,
-                                       node->outputs->data[0], node_index));
-
-    if ((input_a_datatype != input_b_datatype) && !dynamically_quantized) {
-      TF_LITE_MAYBE_KERNEL_LOG(
-          logging_context,
-          "unsupported mixed types in BATCH_MATMUL operator #%d", node_index);
-      return kTfLiteError;
-    }
+    TF_LITE_ENSURE_STATUS(CheckTensorFloat32Type(
+        logging_context, output_tensor, node->outputs->data[0], node_index));
 
     // Check whether the dimensions are compatible.
     const int num_dims_a = NumDimensions(&input_a);
@@ -3346,23 +3292,9 @@ class Subgraph {
         for (int i = 0; i < num_dims_a; ++i) {
           dims[i] = input_a.dims->data[i];
         }
-        xnn_status status = xnn_status_invalid_state;
-        if (input_a.type == kTfLiteInt8) {
-          const TfLiteAffineQuantization* quantization_params =
-              static_cast<const TfLiteAffineQuantization*>(
-                  input_a.quantization.params);
-          int32_t zero_point = quantization_params->zero_point->data[0];
-          status = xnn_define_quantized_tensor_value(
-              subgraph, xnn_datatype_qint8, zero_point,
-              quantization_params->scale->data[0], num_dims_a, dims.data(),
-              /*data=*/nullptr, XNN_INVALID_VALUE_ID,
-              /*flags=*/0, &new_id);
-        } else {
-          status = xnn_define_tensor_value(
-              subgraph, xnn_datatype_fp32, num_dims_a, dims.data(),
-              /*data=*/nullptr, XNN_INVALID_VALUE_ID, /*flags=*/0, &new_id);
-        }
-
+        xnn_status status = xnn_define_tensor_value(
+            subgraph, xnn_datatype_fp32, num_dims_a, dims.data(),
+            /*data=*/nullptr, XNN_INVALID_VALUE_ID, /*flags=*/0, &new_id);
         if (status != xnn_status_success) {
           return kTfLiteError;
         }
@@ -3473,9 +3405,9 @@ class Subgraph {
         }
 
         // Define the conversion op for the quantized input_a.
-        if (xnn_status status = xnn_define_unary(
-                subgraph, xnn_unary_convert, /*params=*/nullptr,
-                /*input_id=*/input1_id, dq_input_a_id, /*flags=*/0);
+        if (xnn_status status = xnn_define_convert(subgraph,
+                                                   /*input_id=*/input1_id,
+                                                   dq_input_a_id, /*flags=*/0);
             status != xnn_status_success) {
           TF_LITE_KERNEL_LOG(
               logging_context, "failed to delegate %s node #%d",
@@ -3520,7 +3452,6 @@ class Subgraph {
       const TfLiteTensor* tensors,
       const TfLiteConcatenationParams* concat_params,
       const std::unordered_map<int, uint32_t>& input_output_tensors) {
-    // TODO: Remove this limit on the number of inputs.
     TF_LITE_ENSURE_STATUS(
         CheckNumInputsAndOutputs(logging_context, node, 2, 5, 1,
                                  BuiltinOperator_CONCATENATION, node_index));
@@ -3569,14 +3500,41 @@ class Subgraph {
     if (subgraph != nullptr) {
       xnn_status status = xnn_status_invalid_parameter;
       int axis = concat_params->axis;
-      std::vector<uint32_t> input_ids(num_inputs);
-      for (int i = 0; i < num_inputs; i++) {
-        input_ids[i] = input_output_tensors.at(node->inputs->data[i]);
+      if (num_inputs == 2) {
+        status = xnn_define_concatenate2(
+            subgraph, axis,
+            /*input1_id=*/input_output_tensors.at(node->inputs->data[0]),
+            /*input2_id=*/input_output_tensors.at(node->inputs->data[1]),
+            /*output_id=*/input_output_tensors.at(node->outputs->data[0]),
+            /*flags=*/0);
+      } else if (num_inputs == 3) {
+        status = xnn_define_concatenate3(
+            subgraph, axis,
+            /*input1_id=*/input_output_tensors.at(node->inputs->data[0]),
+            /*input2_id=*/input_output_tensors.at(node->inputs->data[1]),
+            /*input3_id=*/input_output_tensors.at(node->inputs->data[2]),
+            /*output_id=*/input_output_tensors.at(node->outputs->data[0]),
+            /*flags=*/0);
+      } else if (num_inputs == 4) {
+        status = xnn_define_concatenate4(
+            subgraph, axis,
+            /*input1_id=*/input_output_tensors.at(node->inputs->data[0]),
+            /*input2_id=*/input_output_tensors.at(node->inputs->data[1]),
+            /*input3_id=*/input_output_tensors.at(node->inputs->data[2]),
+            /*input4_id=*/input_output_tensors.at(node->inputs->data[3]),
+            /*output_id=*/input_output_tensors.at(node->outputs->data[0]),
+            /*flags=*/0);
+      } else if (num_inputs == 5) {
+        status = xnn_define_concatenate5(
+            subgraph, axis,
+            /*input1_id=*/input_output_tensors.at(node->inputs->data[0]),
+            /*input2_id=*/input_output_tensors.at(node->inputs->data[1]),
+            /*input3_id=*/input_output_tensors.at(node->inputs->data[2]),
+            /*input4_id=*/input_output_tensors.at(node->inputs->data[3]),
+            /*input5_id=*/input_output_tensors.at(node->inputs->data[4]),
+            /*output_id=*/input_output_tensors.at(node->outputs->data[0]),
+            /*flags=*/0);
       }
-      status = xnn_define_concatenate(
-          subgraph, axis, num_inputs, input_ids.data(),
-          /*output_id=*/input_output_tensors.at(node->outputs->data[0]),
-          /*flags=*/0);
       if (status != xnn_status_success) {
         TF_LITE_KERNEL_LOG(
             logging_context, "failed to delegate %s node #%d",
@@ -3653,10 +3611,9 @@ class Subgraph {
         logging_context, output_tensor, 4, node->outputs->data[0],
         BuiltinOperator_CONV_2D, node_index));
 
-    bool dynamically_quantized =
-        (!delegate.disable_dynamically_quantized_ops() &&
-         (input_tensor.type == kTfLiteFloat32 &&
-          filter_tensor.type == kTfLiteInt8));
+    bool dynamically_quantized = (delegate.enable_latest_operators() &&
+                                  (input_tensor.type == kTfLiteFloat32 &&
+                                   filter_tensor.type == kTfLiteInt8));
     if (input_tensor.type != output_tensor.type ||
         ((input_tensor.type != filter_tensor.type) && !dynamically_quantized)) {
       TF_LITE_MAYBE_KERNEL_LOG(
@@ -3715,9 +3672,8 @@ class Subgraph {
                              -1);
           return kTfLiteError;
         }
-
-        status = xnn_define_unary(
-            subgraph, xnn_unary_convert, /*params=*/nullptr,
+        status = xnn_define_convert(
+            subgraph,
             /*input_id=*/input_output_tensors.at(node->inputs->data[0]),
             dq_quantized_id, /*flags=*/0);
         if (status != xnn_status_success) {
@@ -4525,7 +4481,7 @@ class Subgraph {
     // Dynamic filter is supported, but only for FP32.
     if (!(delegate.support_dynamic_fully_connected_operator() &&
           filter_tensor.type == kTfLiteFloat32)) {
-      TF_LITE_ENSURE_STATUS(CheckTensorFilterType(
+      TF_LITE_ENSURE_STATUS(CheckTensorFloat32OrFloat16OrQCInt4OrQCInt8Type(
           delegate, logging_context, filter_tensor,
           /*expected_quantized_dimension=*/0, filter_tensor_id, node_index));
       if (quasi_static_tensors.count(filter_tensor_id) == 0) {
@@ -4576,15 +4532,12 @@ class Subgraph {
         CheckTensorFloat32OrQUInt8Type(delegate, logging_context, output_tensor,
                                        node->outputs->data[0], node_index));
 
-    bool dynamically_quantized =
-        (!delegate.disable_dynamically_quantized_ops() &&
-         (input_tensor.type == kTfLiteFloat32 &&
-          (filter_tensor.type == kTfLiteInt2 ||
-           filter_tensor.type == kTfLiteInt4 ||
-           filter_tensor.type == kTfLiteInt8)));
+    bool dynamically_quantized = (delegate.enable_latest_operators() &&
+                                  (input_tensor.type == kTfLiteFloat32 &&
+                                   (filter_tensor.type == kTfLiteInt4 ||
+                                    filter_tensor.type == kTfLiteInt8)));
     bool supported_srq = (input_tensor.type == kTfLiteInt8 &&
-                          (filter_tensor.type == kTfLiteInt2 ||
-                           filter_tensor.type == kTfLiteInt4 ||
+                          (filter_tensor.type == kTfLiteInt4 ||
                            filter_tensor.type == kTfLiteInt8));
     if (input_tensor.type != output_tensor.type ||
         ((input_tensor.type != filter_tensor.type) &&
@@ -4601,15 +4554,6 @@ class Subgraph {
           logging_context,
           "unsupported odd number of inputs channels (%d) in FULLY_CONNECTED"
           " operator #%d",
-          input_channels, node_index);
-      return kTfLiteError;
-    }
-
-    if (filter_tensor.type == kTfLiteInt2 && input_channels % 4 != 0) {
-      TF_LITE_MAYBE_KERNEL_LOG(
-          logging_context,
-          "unsupported non-multiple of 4 number of inputs channels (%d) in"
-          " FULLY_CONNECTED operator #%d",
           input_channels, node_index);
       return kTfLiteError;
     }
@@ -4676,9 +4620,9 @@ class Subgraph {
           return kTfLiteError;
         }
         status =
-            xnn_define_unary(subgraph, xnn_unary_convert, /*params=*/nullptr,
-                             /*input_id=*/input_value_id, dq_quantized_id,
-                             /*flags=*/0);
+            xnn_define_convert(subgraph,
+                               /*input_id=*/input_value_id, dq_quantized_id,
+                               /*flags=*/0);
         if (status != xnn_status_success) {
           TF_LITE_KERNEL_LOG(
               logging_context, "failed to delegate %s node #%d",
@@ -4691,16 +4635,6 @@ class Subgraph {
             &filter_tensor.dims->data[NumDimensions(&filter_tensor)]);
         uint32_t kernel_id = XNN_INVALID_VALUE_ID;
         switch (filter_datatype) {
-          case xnn_datatype_qcint2: {
-            int32_t zero_point_value = filter_params->zero_point->data[0];
-            status = xnn_define_channelwise_quantized_tensor_value_v3(
-                subgraph, filter_datatype, zero_point_value,
-                filter_params->scale->data, filter_dims.size(),
-                /*channel_dim=*/0, filter_dims.data(),
-                GetTensorData<int8_t>(&filter_tensor), XNN_INVALID_VALUE_ID,
-                /*flags=*/0, &kernel_id, /*channelwise_zero_point=*/nullptr);
-            break;
-          }
           case xnn_datatype_qcint4:
           case xnn_datatype_qcint8: {
             int32_t zero_point_value = filter_params->zero_point->data[0];
@@ -4808,11 +4742,8 @@ class Subgraph {
     if (subgraph != nullptr) {
       xnn_status status = xnn_status_success;
       if (pool_params->filter_height == 1 && pool_params->filter_width == 1) {
-        xnn_unary_params clamp_params;
-        clamp_params.clamp.min = output_min;
-        clamp_params.clamp.max = output_max;
-        status = xnn_define_unary(
-            subgraph, xnn_unary_clamp, &clamp_params,
+        status = xnn_define_clamp(
+            subgraph, output_min, output_max,
             /*input_id=*/input_output_tensors.at(node->inputs->data[0]),
             /*output_id=*/input_output_tensors.at(node->outputs->data[0]),
             /*flags=*/0);
@@ -5656,7 +5587,6 @@ class Subgraph {
     TF_LITE_ENSURE_EQ(logging_context, split_params->num_splits, num_outputs);
     TF_LITE_ENSURE_STATUS(CheckNumInputs(logging_context, node, 2,
                                          BuiltinOperator_SPLIT, node_index));
-    // TODO: Remove this limit on the number of outputs.
     TF_LITE_ENSURE_STATUS(CheckNumOutputs(logging_context, node, 2, 4,
                                           BuiltinOperator_SPLIT, node_index));
 
@@ -5686,15 +5616,31 @@ class Subgraph {
 
     if (subgraph != nullptr) {
       xnn_status status = xnn_status_invalid_parameter;
-      std::vector<uint32_t> output_ids(num_outputs);
-      for (int i = 0; i < num_outputs; i++) {
-        output_ids[i] = input_output_tensors.at(node->outputs->data[i]);
+      if (num_outputs == 2) {
+        status = xnn_define_even_split2(
+            subgraph, split_dim,
+            /*input_id=*/input_output_tensors.at(input_idx),
+            /*output1_id=*/input_output_tensors.at(node->outputs->data[0]),
+            /*output2_id=*/input_output_tensors.at(node->outputs->data[1]),
+            /*flags=*/0);
+      } else if (num_outputs == 3) {
+        status = xnn_define_even_split3(
+            subgraph, split_dim,
+            /*input_id=*/input_output_tensors.at(input_idx),
+            /*output1_id=*/input_output_tensors.at(node->outputs->data[0]),
+            /*output2_id=*/input_output_tensors.at(node->outputs->data[1]),
+            /*output3_id=*/input_output_tensors.at(node->outputs->data[2]),
+            /*flags=*/0);
+      } else if (num_outputs == 4) {
+        status = xnn_define_even_split4(
+            subgraph, split_dim,
+            /*input_id=*/input_output_tensors.at(input_idx),
+            /*output1_id=*/input_output_tensors.at(node->outputs->data[0]),
+            /*output2_id=*/input_output_tensors.at(node->outputs->data[1]),
+            /*output3_id=*/input_output_tensors.at(node->outputs->data[2]),
+            /*output4_id=*/input_output_tensors.at(node->outputs->data[3]),
+            /*flags=*/0);
       }
-      status = xnn_define_even_split(
-          subgraph, split_dim,
-          /*input_id=*/input_output_tensors.at(node->inputs->data[1]),
-          num_outputs, output_ids.data(),
-          /*flags=*/0);
 
       if (status != xnn_status_success) {
         TF_LITE_KERNEL_LOG(logging_context, "failed to delegate %s node #%d",
@@ -5720,9 +5666,6 @@ class Subgraph {
     TF_LITE_ENSURE_STATUS(
         CheckTensorFloat32OrQUInt8Type(delegate, logging_context, input_tensor,
                                        node->inputs->data[0], node_index));
-    TF_LITE_ENSURE_STATUS(CheckTensorShape(
-        logging_context, input_tensor, 1, XNN_MAX_TENSOR_DIMS,
-        node->inputs->data[0], BuiltinOperator_TRANSPOSE, node_index));
     const TfLiteTensor& perm_tensor = tensors[node->inputs->data[1]];
     TF_LITE_ENSURE_STATUS(CheckTensorStaticAllocation(
         logging_context, perm_tensor, node->inputs->data[1],
@@ -5731,12 +5674,6 @@ class Subgraph {
     const int* perm_data = GetTensorData<int32_t>(&perm_tensor);
 
     const int dims_count = NumElements(&perm_tensor);
-    if (dims_count > XNN_MAX_TENSOR_DIMS) {
-      TF_LITE_MAYBE_KERNEL_LOG(logging_context,
-                               "number of dimensions %d must be less than %d "
-                               "in TRANSPOSE node #%d",
-                               dims_count, XNN_MAX_TENSOR_DIMS, node_index);
-    }
     std::array<size_t, XNN_MAX_TENSOR_DIMS> perm;
     for (int i = 0; i < dims_count; ++i) {
       if (perm_data[i] < 0) {
@@ -6006,13 +5943,9 @@ class Subgraph {
             xnn_define_tensor_value(subgraph, xnn_datatype_fp32, /*num_dims=*/0,
                                     /*dims=*/nullptr, nullptr,
                                     XNN_INVALID_VALUE_ID, 0, &scale_out_id));
-        xnn_unary_params clamp_params;
-        clamp_params.clamp.min = scale_const;
-        clamp_params.clamp.max = scale_const;
         TF_LITE_ENSURE_EQ(
             logging_context, xnn_status_success,
-            xnn_define_unary(subgraph, xnn_unary_clamp,
-                             /*params=*/&clamp_params, scale_orig_id,
+            xnn_define_clamp(subgraph, scale_const, scale_const, scale_orig_id,
                              scale_out_id, /*flags=*/0));
       }
       uint32_t multiply_out_id = XNN_INVALID_VALUE_ID;
@@ -6023,9 +5956,9 @@ class Subgraph {
                                   XNN_INVALID_VALUE_ID, 0, &multiply_out_id));
       TF_LITE_ENSURE_EQ(
           logging_context, xnn_status_success,
-          xnn_define_binary(subgraph, xnn_binary_multiply, /*params=*/nullptr,
-                            query_proj_id, scale_out_id, multiply_out_id,
-                            /*flags=*/0));
+          xnn_define_multiply2(subgraph, default_out_min, default_out_max,
+                               query_proj_id, scale_out_id, multiply_out_id,
+                               /*flags=*/0));
       // Dot similarity
       // BTNH -> BNTH
       std::array<size_t, 4> permute_q = {0, 2, 1, 3};
@@ -6172,7 +6105,7 @@ class Subgraph {
                                     XNN_INVALID_VALUE_ID, 0, &cap_div_out_id));
         TF_LITE_ENSURE_EQ(
             logging_context, xnn_status_success,
-            xnn_define_binary(subgraph, xnn_binary_divide, /*params=*/nullptr,
+            xnn_define_divide(subgraph, default_out_min, default_out_max,
                               fc_out_id, cap_val_id, cap_div_out_id,
                               /*flags=*/0));
         uint32_t cap_tanh_out_id = XNN_INVALID_VALUE_ID;
@@ -6181,20 +6114,19 @@ class Subgraph {
             xnn_define_tensor_value(subgraph, xnn_datatype_fp32, /*num_dims=*/0,
                                     /*dims=*/nullptr, nullptr,
                                     XNN_INVALID_VALUE_ID, 0, &cap_tanh_out_id));
-        TF_LITE_ENSURE_EQ(
-            logging_context, xnn_status_success,
-            xnn_define_unary(subgraph, xnn_unary_tanh, /*params=*/nullptr,
-                             cap_div_out_id, cap_tanh_out_id, /*flags=*/0));
+        TF_LITE_ENSURE_EQ(logging_context, xnn_status_success,
+                          xnn_define_tanh(subgraph, cap_div_out_id,
+                                          cap_tanh_out_id, /*flags=*/0));
         uint32_t cap_logits_id = XNN_INVALID_VALUE_ID;
         TF_LITE_ENSURE_EQ(
             logging_context, xnn_status_success,
             xnn_define_tensor_value(subgraph, xnn_datatype_fp32, /*num_dims=*/0,
                                     /*dims=*/nullptr, nullptr,
                                     XNN_INVALID_VALUE_ID, 0, &cap_logits_id));
-        TF_LITE_ENSURE_EQ(
-            logging_context, xnn_status_success,
-            xnn_define_binary(subgraph, xnn_binary_multiply, /*params=*/nullptr,
-                              cap_tanh_out_id, cap_val_id, cap_logits_id, 0));
+        TF_LITE_ENSURE_EQ(logging_context, xnn_status_success,
+                          xnn_define_multiply2(subgraph, default_out_min,
+                                               default_out_max, cap_tanh_out_id,
+                                               cap_val_id, cap_logits_id, 0));
         fc_out_id = cap_logits_id;
       }
       // element_add atten_mask and matmul_out if atten_mask is not nullptr.
@@ -6208,9 +6140,9 @@ class Subgraph {
         uint32_t atten_mask_id = input_output_tensors.at(node->inputs->data[3]);
         TF_LITE_ENSURE_EQ(
             logging_context, xnn_status_success,
-            xnn_define_binary(subgraph, xnn_binary_add, /*params=*/nullptr,
-                              atten_mask_id, fc_out_id, padded_logits_id,
-                              /*flags=*/0));
+            xnn_define_add2(subgraph, default_out_min, default_out_max,
+                            atten_mask_id, fc_out_id, padded_logits_id,
+                            /*flags=*/0));
       }
       // softmax(padded_logits)
       uint32_t probs_id = XNN_INVALID_VALUE_ID;
@@ -6527,8 +6459,8 @@ class Subgraph {
                              -1);
           return kTfLiteError;
         }
-        status = xnn_define_unary(
-            subgraph, xnn_unary_convert, /*params=*/nullptr,
+        status = xnn_define_convert(
+            subgraph,
             /*input_id=*/input_output_tensors.at(node->inputs->data[2]),
             dq_quantized_id, /*flags=*/0);
         if (status != xnn_status_success) {
