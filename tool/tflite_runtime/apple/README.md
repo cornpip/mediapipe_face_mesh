@@ -2,7 +2,9 @@
 
 How `ios/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework/ios-arm64/libTensorFlowLiteC.a`
 is built. The other Apple slices (iOS simulator, macOS) were built earlier
-from the same kind of target and are not covered by this recipe yet.
+from the same MediaPipe commit and the same kind of target, and are not
+covered by this recipe yet. The versions of every bundled runtime are listed
+under "Source versions" in `THIRD_PARTY_NOTICES.md`.
 
 The runtime is the TensorFlow Lite C API built inside the MediaPipe Bazel
 workspace, with two changes from a stock build:
