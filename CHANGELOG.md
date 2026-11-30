@@ -9,6 +9,10 @@
   - both are rebuilt for API 21 from the MediaPipe commit the iOS device
     slice uses, with XNNPACK's Arm SME, SME2, and KleidiAI kernels disabled
     on `arm64-v8a`
+- rebuild the Windows TensorFlow Lite runtime from the TensorFlow and
+  XNNPACK commits the other platforms use (it was TensorFlow 2.19.0)
+  - `FaceMeshDelegate.cpu` no longer runs the mesh models 4~5x slower than
+    `xnnpack` on Windows
 - import `package:flutter/widgets.dart` instead of the deprecated
   `package:flutter/material.dart` in `FaceDetectionPainter` and
   `FaceMeshPainter`

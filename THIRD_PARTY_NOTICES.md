@@ -38,7 +38,7 @@ Each redistributed header retains its original Apache-2.0 file notice.
 
 What each redistributed TensorFlow Lite component was built from.
 
-| Component | TensorFlow | MediaPipe workspace | XNNPACK | XNNPACK kernels compiled out | Build recipe |
+| Component | TensorFlow | MediaPipe | XNNPACK | XNNPACK kernels compiled out | Build recipe |
 | --- | --- | --- | --- | --- | --- |
 | Headers in `src/include` | 2.19.0 | not used | not applicable | not applicable | not applicable |
 | Android `arm64-v8a` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI, i8mm | `tool/tflite_runtime/android/` |
@@ -47,7 +47,7 @@ What each redistributed TensorFlow Lite component was built from.
 | iOS `ios-arm64` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI | `tool/tflite_runtime/apple/` |
 | iOS `ios-arm64_x86_64-simulator` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | `tool/tflite_runtime/apple/` |
 | macOS `macos-arm64_x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | `tool/tflite_runtime/apple/` |
-| Windows x64 | 2.19.0 | not used | the one TensorFlow 2.19.0 pins | not recorded | none |
+| Windows x64 | `fad6b3c` | `e2f6a19` (CMake build) | `68167d1` | none | `tool/tflite_runtime/windows/` |
 
 The runtimes built at TensorFlow `fad6b3c` report their version as
 `2.20.0-dev0+selfbuilt`.
@@ -58,9 +58,12 @@ build, which also leaves KleidiAI off there, and it turns the AVX512-AMX
 kernels off in every build that runs on Linux or macOS. The SME, SME2, and
 KleidiAI entries are flags passed for that build.
 
-A runtime without a recipe was built by hand, and the steps were not
-recorded. The iOS simulator and macOS binaries were also built by hand.
-Their recipe was written afterwards and checked against them.
+The iOS simulator and macOS binaries were built by hand before their recipe
+existed. The recipe was written afterwards and checked against them.
+
+Windows is built with TensorFlow Lite's CMake build, not in the MediaPipe
+workspace. Its MediaPipe column is the commit the operator sources and the
+TensorFlow patches come from.
 
 Every runtime in the table registers the seven MediaPipe custom operators
 listed under "Modifications" below. A rebuilt runtime must keep them, or
@@ -101,11 +104,14 @@ operator resolver also registers the MediaPipe custom operators required by
   On iOS and macOS every exported symbol of the runtime is renamed with an
   `mpfm_` prefix (`tool/prefix_apple_tflite_symbols.sh`), so it cannot be
   mistaken for another TensorFlow Lite in the same process.
-- **Windows**: built from the TensorFlow 2.19.0 CMake tree with MediaPipe's CPU
-  kernels for those operators added to the build and registered in
-  `tensorflow/lite/core/create_op_resolver_with_builtin_ops.cc`. Local build
-  fixes were also applied for source encoding, shared-library export
-  configuration, and XNNPACK delegate symbol exports.
+- **Windows**: built with TensorFlow Lite's CMake build from the TensorFlow
+  commit the MediaPipe workspace pins, with MediaPipe's TensorFlow patches
+  applied and XNNPACK set to the commit that workspace pins. MediaPipe's CPU
+  kernels for those operators are added to the build, and the same local
+  `tflite::CreateOpResolver()` registers them. The build wrapper also sets
+  the source encoding, excludes one experimental source file that MSVC
+  rejects, and makes the DLL export the C API and the XNNPACK delegate
+  functions. The recipe is in `tool/tflite_runtime/windows/`.
 
 No changes were made to TensorFlow Lite's inference behavior beyond operator
 registration and the build configuration described above. The vendored headers
@@ -126,12 +132,13 @@ BSD-licensed parts), ruy (Apache-2.0), gemmlowp (Apache-2.0), pthreadpool
 licenses in the TensorFlow source tree each binary was built from, as listed
 under "Source versions" above.
 
-- Windows:
-  https://github.com/tensorflow/tensorflow/tree/v2.19.0/third_party
-- Android, iOS, and macOS:
-  https://github.com/tensorflow/tensorflow/tree/fad6b3cf5a7d51a437bd01ee929853bc8554b618/third_party
-  The MediaPipe workspace pins XNNPACK, KleidiAI, cpuinfo, and pthreadpool
-  itself, in its `WORKSPACE` file, and those pins take precedence.
+https://github.com/tensorflow/tensorflow/tree/fad6b3cf5a7d51a437bd01ee929853bc8554b618/third_party
+
+- Android, iOS, and macOS: the MediaPipe workspace pins XNNPACK, KleidiAI,
+  cpuinfo, and pthreadpool itself, in its `WORKSPACE` file, and those pins
+  take precedence.
+- Windows: XNNPACK is the commit in the table. The other dependencies are
+  the versions TensorFlow's CMake modules fetch at that commit.
 
 ## MediaPipe
 

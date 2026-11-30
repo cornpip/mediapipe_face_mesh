@@ -84,8 +84,7 @@ Every processor (`FaceDetectorProcessor`, `FaceMeshProcessor`,
 - `FaceMeshDelegate.cpu` (default)
 - `FaceMeshDelegate.xnnpack`
 
-On Android they perform about the same. On Windows `cpu` runs the mesh
-models 4~5x slower, so `xnnpack` is recommended there.
+They perform about the same on Android and on Windows.
 
 ### Input Formats
 
