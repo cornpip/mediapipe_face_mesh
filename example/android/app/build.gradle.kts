@@ -25,10 +25,6 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        ndk {
-            // The bundled native library ships arm64-v8a only, so pin the ABI.
-            abiFilters += listOf("arm64-v8a")
-        }
     }
 
     buildTypes {
