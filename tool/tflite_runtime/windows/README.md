@@ -109,6 +109,9 @@ grep -a -o -E '2\.[0-9]+\.[0-9]+-dev0\+selfbuilt' "$NEW" | sort -u   # 2.20.0-de
 prompt lists the same names. See `../android/README.md` for what the
 operator check does and does not prove.
 
+Run the layout check in `../abi_check/` against the new binary. It confirms
+that the headers in `src/include` still describe the runtime's structs.
+
 Then run the integration tests against the new DLL:
 
 ```

@@ -238,6 +238,9 @@ otool -l TensorFlowLiteC-<arch>.o \
   | grep -A4 -E 'LC_BUILD_VERSION|LC_VERSION_MIN'
 ```
 
+The struct layout check in `../abi_check/` has not been run on Apple
+platforms yet. Its README says what it needs there.
+
 ## After replacing the binary
 
 - Copy `libTensorFlowLiteC.a` over the one in the slice's directory of the

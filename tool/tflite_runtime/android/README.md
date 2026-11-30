@@ -147,6 +147,9 @@ unzip -l build/app/outputs/flutter-apk/app-release.apk \
   | grep libmpfm_tensorflowlite_c.so   # three lines
 ```
 
+Run the layout check in `../abi_check/` against the new binary. It confirms
+that the headers in `src/include` still describe the runtime's structs.
+
 Run the bench integration test on a device or emulator of each ABI. To run
 the 32-bit ARM code on a 64-bit ARM device, install with
 `adb install --abi armeabi-v7a`. An Android 11 (API 30) x86 emulator image
