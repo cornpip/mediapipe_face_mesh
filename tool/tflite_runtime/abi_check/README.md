@@ -51,7 +51,7 @@ In an "x64 Native Tools Command Prompt for VS 2022", from this directory:
 cl /nologo /utf-8 /I ..\..\..\src\include check.c ^
   ..\..\..\windows\blobs\mpfm_tensorflowlite_c.lib /Fe:check.exe
 copy ..\..\..\windows\blobs\mpfm_tensorflowlite_c.dll .
-check.exe
+.\check.exe
 ```
 
 ## Android
