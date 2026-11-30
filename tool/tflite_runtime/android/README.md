@@ -113,6 +113,23 @@ readelf --dyn-syms -W "$NEW" | awk '$7=="UND"' | grep '@LIBC_[O-Z]'   # no outpu
 `LIBC_O` is API 26 and later letters are newer. `LIBC_N` (API 24) and
 plain `LIBC` are fine.
 
+The seven MediaPipe custom operators must be registered. They are not
+exported functions, so the export comparison does not catch a build that
+lost them, for example one made without `create_op_resolver.cc`.
+
+```
+for op in TransformTensorBilinear TransformLandmarks \
+    Landmarks2TransformMatrix MaxPoolingWithArgmax2D MaxUnpooling2D \
+    Convolution2DTransposeBias Resampler; do
+  echo "$op $(grep -a -c "$op" "$NEW")"   # every count 1 or more
+done
+```
+
+A build without the custom resolver prints 0 for `TransformTensorBilinear`,
+`TransformLandmarks`, `Landmarks2TransformMatrix`, and `Resampler`. The
+other three names are also known to the XNNPACK delegate, so they show up
+either way.
+
 For `arm64-v8a`, no SME instruction may remain. Run this on the
 `arm64-v8a` build only. On another ABI it prints 0 whatever the flags were.
 

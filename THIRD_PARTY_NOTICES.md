@@ -38,16 +38,16 @@ Each redistributed header retains its original Apache-2.0 file notice.
 
 What each redistributed TensorFlow Lite component was built from.
 
-| Component | TensorFlow | MediaPipe workspace | XNNPACK | XNNPACK kernels compiled out |
-| --- | --- | --- | --- | --- |
-| Headers in `src/include` | 2.19.0 | not used | not applicable | not applicable |
-| Android `arm64-v8a` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI, i8mm |
-| Android `armeabi-v7a` | `fad6b3c` | `e2f6a19` | `68167d1` | none (the kernels in this column do not exist for 32-bit Arm) |
-| Android `x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | AVX512-AMX |
-| iOS `ios-arm64` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI |
-| iOS `ios-arm64_x86_64-simulator` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 |
-| macOS `macos-arm64_x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 |
-| Windows x64 | 2.19.0 | not used | the one TensorFlow 2.19.0 pins | not recorded |
+| Component | TensorFlow | MediaPipe workspace | XNNPACK | XNNPACK kernels compiled out | Build recipe |
+| --- | --- | --- | --- | --- | --- |
+| Headers in `src/include` | 2.19.0 | not used | not applicable | not applicable | not applicable |
+| Android `arm64-v8a` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI, i8mm | `tool/tflite_runtime/android/` |
+| Android `armeabi-v7a` | `fad6b3c` | `e2f6a19` | `68167d1` | none (the kernels in this column do not exist for 32-bit Arm) | `tool/tflite_runtime/android/` |
+| Android `x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | AVX512-AMX | `tool/tflite_runtime/android/` |
+| iOS `ios-arm64` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI | `tool/tflite_runtime/apple/` |
+| iOS `ios-arm64_x86_64-simulator` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | none |
+| macOS `macos-arm64_x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | none |
+| Windows x64 | 2.19.0 | not used | the one TensorFlow 2.19.0 pins | not recorded | none |
 
 The runtimes built at TensorFlow `fad6b3c` report their version as
 `2.20.0-dev0+selfbuilt`.
@@ -57,6 +57,13 @@ flags chosen for this package. It turns the i8mm kernels off in every Android
 build, which also leaves KleidiAI off there, and it turns the AVX512-AMX
 kernels off in every build that runs on Linux or macOS. The SME, SME2, and
 KleidiAI entries are flags passed for that build.
+
+A runtime without a recipe was built by hand, and the steps were not
+recorded.
+
+Every runtime in the table registers the seven MediaPipe custom operators
+listed under "Modifications" below. A rebuilt runtime must keep them, or
+`face_landmark_with_attention.tflite` no longer loads.
 
 Full commit ids:
 
