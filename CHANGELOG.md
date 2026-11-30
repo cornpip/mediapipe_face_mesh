@@ -3,6 +3,12 @@
 - add Android `armeabi-v7a` (32-bit ARM) support
   - an app that restricted `abiFilters` to `arm64-v8a` and `x86_64` because
     of this plugin can drop that restriction
+- fix the Android `arm64-v8a` and `x86_64` TensorFlow Lite runtimes
+  requiring Android 9 (API 28) libc symbols, which could fail to load on
+  Android 7.0 to 8.1 although `minSdk` is 24
+  - both are rebuilt for API 21 from the MediaPipe commit the iOS device
+    slice uses, with XNNPACK's Arm SME, SME2, and KleidiAI kernels disabled
+    on `arm64-v8a`
 - import `package:flutter/widgets.dart` instead of the deprecated
   `package:flutter/material.dart` in `FaceDetectionPainter` and
   `FaceMeshPainter`
