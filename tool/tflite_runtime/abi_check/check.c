@@ -1,12 +1,18 @@
-// Checks that the headers in src/include describe the bundled runtime:
-// struct sizes, how many bytes the runtime writes for the options struct,
-// and whether the runtime reads the fields where the header puts them.
+// Checks that the headers the plugin compiles against describe the bundled
+// runtime: struct sizes, how many bytes the runtime writes for the options
+// struct, and whether the runtime reads the fields where the header puts
+// them. The headers are src/include, or on Apple platforms the copies inside
+// the xcframework.
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
+#if defined(__APPLE__)
+#include <TensorFlowLiteC/TensorFlowLiteC.h>
+#else
 #include "tensorflow/lite/c/c_api.h"
 #include "tensorflow/lite/delegates/xnnpack/xnnpack_delegate.h"
+#endif
 
 // The options struct is returned in memory. Pass the buffer the way each
 // ABI passes that hidden pointer, so the callee writes into a buffer we own.

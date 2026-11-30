@@ -9,7 +9,8 @@ When a bundled iOS or macOS binary is replaced:
 
 - Re-sync `Headers/TensorFlowLiteC/` from `src/include` in every slice.
   `tool/tflite_runtime/abi_check/` holds a program that compares the
-  headers with a runtime binary. It has run on Windows and Android only.
+  headers with a runtime binary. Its README has the commands for each
+  Apple slice.
   Stale headers silently disagree with the binary about struct layout.
 - The bundled headers are flattened copies: their includes name the file
   only (`#include "common.h"`), and the GPU delegate headers are renamed

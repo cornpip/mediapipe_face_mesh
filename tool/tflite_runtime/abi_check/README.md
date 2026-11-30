@@ -1,8 +1,9 @@
 # Header and runtime layout check
 
-`check.c` confirms that the headers in `src/include` describe a bundled
-TensorFlow Lite runtime. Run it whenever a runtime binary or `src/include`
-changes.
+`check.c` confirms that the headers the plugin compiles against describe a
+bundled TensorFlow Lite runtime. Those are `src/include`, or on Apple
+platforms the copies inside the xcframework. Run it whenever a runtime
+binary or one of those headers changes.
 
 The plugin shares the layout of two structs with the runtime,
 `TfLiteXNNPackDelegateOptions` and `TfLiteQuantizationParams`. Everything
@@ -86,12 +87,60 @@ are rewritten as Windows paths.
 
 ## Apple
 
-Not run yet. The iOS and macOS runtimes export the C API under an `mpfm_`
-prefix and compile against the header copies inside the xcframework, so
-the program has to include `<TensorFlowLiteC/TensorFlowLiteC.h>` instead
-of the two `tensorflow/...` headers. The `__aarch64__` branch of
-`call_sret` follows the standard AArch64 convention, which Apple platforms
-share for this case.
+The iOS and macOS runtimes export the C API under an `mpfm_` prefix, and the
+plugin compiles against the header copies inside the xcframework. On Apple
+platforms `check.c` includes `<TensorFlowLiteC/TensorFlowLiteC.h>`, which
+applies the prefix, so the commands point `-I` at a slice's `Headers`
+directory instead of `src/include`. Run them from this directory. They work
+in bash and in zsh.
+
+macOS, once per architecture. On Apple silicon the x86_64 program runs
+through Rosetta.
+
+```
+SLICE=../../../macos/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework/macos-arm64_x86_64
+for arch in arm64 x86_64; do
+  xcrun clang -arch "$arch" -O1 -I "$SLICE/Headers" check.c \
+    "$SLICE/libTensorFlowLiteC.a" -lc++ \
+    -framework CoreFoundation -framework Foundation -o "check-$arch"
+  arch "-$arch" "./check-$arch"
+done
+```
+
+iOS simulator. Boot a simulator first. `<device>` is its name or UDID.
+
+```
+SLICE=../../../ios/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework/ios-arm64_x86_64-simulator
+xcrun -sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=14.0 \
+  -O1 -I "$SLICE/Headers" check.c "$SLICE/libTensorFlowLiteC.a" -lc++ \
+  -framework CoreFoundation -framework Foundation -o check-sim
+xcrun simctl spawn <device> "$PWD/check-sim"
+```
+
+The x86_64 half of the simulator slice needs an Intel Mac or a simulator
+runtime that still runs x86_64 programs. The iOS 26.5 runtime on Apple
+silicon does not: the program stops with
+`could not use 'dyld_sim' because it is not a compatible arch`.
+
+iOS device slice. A command-line program cannot be started on a device, so
+the slice is linked into a macOS arm64 program instead. This works because
+the device object carries no platform, and iOS and macOS share the arm64
+calling convention and struct layout. `ld` warns
+`no platform load command found ... assuming: macOS`. It checks the layout
+of the slice, not that the slice runs on a device.
+
+```
+SLICE=../../../ios/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework/ios-arm64
+xcrun clang -arch arm64 -O1 -I "$SLICE/Headers" check.c \
+  "$SLICE/libTensorFlowLiteC.a" -lc++ \
+  -framework CoreFoundation -framework Foundation -o check-device
+./check-device
+```
+
+The runtime also prints
+`INFO: Created TensorFlow Lite XNNPACK delegate for CPU.` on Apple
+platforms. The `__aarch64__` branch of `call_sret` follows the standard
+AArch64 convention, which Apple platforms share for this case.
 
 ## Last run
 
@@ -103,3 +152,8 @@ share for this case.
 | Android `arm64-v8a` | 56 | 56 | match | Galaxy Tab S11 Ultra SM-X930 |
 | Android `x86_64` | 56 | 56 | match | Android 17 x86_64 emulator |
 | Android `armeabi-v7a` | 32 | 32 | match | Android 11 x86 emulator through ARM translation |
+| macOS arm64 | 56 | 56 | match | Apple silicon Mac |
+| macOS x86_64 | 56 | 56 | match | Apple silicon Mac through Rosetta |
+| iOS simulator arm64 | 56 | 56 | match | iPhone 17 simulator, iOS 26.5 |
+| iOS simulator x86_64 | not run | | | no x86_64 simulator runtime |
+| iOS device arm64 | 56 | 56 | match | linked as a macOS arm64 program |

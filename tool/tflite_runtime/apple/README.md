@@ -238,8 +238,9 @@ otool -l TensorFlowLiteC-<arch>.o \
   | grep -A4 -E 'LC_BUILD_VERSION|LC_VERSION_MIN'
 ```
 
-The struct layout check in `../abi_check/` has not been run on Apple
-platforms yet. Its README says what it needs there.
+Run the layout check in `../abi_check/` against the new binary. It confirms
+that the headers inside the xcframework still describe the runtime's
+structs.
 
 ## After replacing the binary
 
