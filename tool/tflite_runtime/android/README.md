@@ -28,8 +28,7 @@ workspace, with two changes from a stock build:
 ## Build
 
 MediaPipe commit used: `e2f6a19ba4de1d21780d7e73bc101ce0d9b3306e`
-(2026-07-13), the same one as the iOS device slice. It pins XNNPACK
-`68167d1` and TensorFlow `fad6b3c`.
+(2026-07-13). It pins XNNPACK `68167d1` and TensorFlow `fad6b3c`.
 
 ```
 git init mediapipe && cd mediapipe

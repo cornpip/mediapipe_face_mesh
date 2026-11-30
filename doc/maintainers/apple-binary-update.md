@@ -3,6 +3,8 @@
 Apple builds compile against the headers bundled in the xcframework, not
 against `src/include`, so the two must describe the same runtime.
 
+How each slice is built: `tool/tflite_runtime/apple/README.md`.
+
 When a bundled iOS or macOS binary is replaced:
 
 - Re-sync `Headers/TensorFlowLiteC/` from `src/include` in every slice.

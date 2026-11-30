@@ -45,8 +45,8 @@ What each redistributed TensorFlow Lite component was built from.
 | Android `armeabi-v7a` | `fad6b3c` | `e2f6a19` | `68167d1` | none (the kernels in this column do not exist for 32-bit Arm) | `tool/tflite_runtime/android/` |
 | Android `x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | AVX512-AMX | `tool/tflite_runtime/android/` |
 | iOS `ios-arm64` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI | `tool/tflite_runtime/apple/` |
-| iOS `ios-arm64_x86_64-simulator` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | none |
-| macOS `macos-arm64_x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | none |
+| iOS `ios-arm64_x86_64-simulator` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | `tool/tflite_runtime/apple/` |
+| macOS `macos-arm64_x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | `tool/tflite_runtime/apple/` |
 | Windows x64 | 2.19.0 | not used | the one TensorFlow 2.19.0 pins | not recorded | none |
 
 The runtimes built at TensorFlow `fad6b3c` report their version as
@@ -59,7 +59,8 @@ kernels off in every build that runs on Linux or macOS. The SME, SME2, and
 KleidiAI entries are flags passed for that build.
 
 A runtime without a recipe was built by hand, and the steps were not
-recorded.
+recorded. The iOS simulator and macOS binaries were also built by hand.
+Their recipe was written afterwards and checked against them.
 
 Every runtime in the table registers the seven MediaPipe custom operators
 listed under "Modifications" below. A rebuilt runtime must keep them, or
