@@ -41,22 +41,28 @@ What each redistributed TensorFlow Lite component was built from.
 | Component | TensorFlow | MediaPipe workspace | XNNPACK | XNNPACK kernels compiled out |
 | --- | --- | --- | --- | --- |
 | Headers in `src/include` | 2.19.0 | not used | not applicable | not applicable |
-| Android `arm64-v8a` | `fad6b3c` (reports `2.20.0-dev0`) | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI, i8mm |
-| Android `armeabi-v7a` | `fad6b3c` (reports `2.20.0-dev0`) | `e2f6a19` | `68167d1` | none (those kernels are 64-bit Arm only) |
-| Android `x86_64` | `fad6b3c` (reports `2.20.0-dev0`) | `e2f6a19` | `68167d1` | none (those kernels are 64-bit Arm only) |
-| iOS `ios-arm64` | `fad6b3c` (reports `2.20.0-dev0`) | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI |
-| iOS `ios-arm64_x86_64-simulator` | `fad6b3c` (reports `2.20.0-dev0`) | `e2f6a19` | `68167d1` | none |
-| macOS `macos-arm64_x86_64` | `fad6b3c` (reports `2.20.0-dev0`) | `e2f6a19` | `68167d1` | none |
+| Android `arm64-v8a` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI, i8mm |
+| Android `armeabi-v7a` | `fad6b3c` | `e2f6a19` | `68167d1` | none (the kernels in this column do not exist for 32-bit Arm) |
+| Android `x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | AVX512-AMX |
+| iOS `ios-arm64` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI |
+| iOS `ios-arm64_x86_64-simulator` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 |
+| macOS `macos-arm64_x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 |
 | Windows x64 | 2.19.0 | not used | the one TensorFlow 2.19.0 pins | not recorded |
 
-The i8mm kernels are off in every Android build of the MediaPipe workspace
-(`xnn_enable_arm_i8mm=false` in its `.bazelrc`). The other entries are flags
-passed for that build.
+The runtimes built at TensorFlow `fad6b3c` report their version as
+`2.20.0-dev0+selfbuilt`.
+
+Two of the entries are defaults of the MediaPipe workspace's `.bazelrc`, not
+flags chosen for this package. It turns the i8mm kernels off in every Android
+build, which also leaves KleidiAI off there, and it turns the AVX512-AMX
+kernels off in every build that runs on Linux or macOS. The SME, SME2, and
+KleidiAI entries are flags passed for that build.
 
 Full commit ids:
 
 - TensorFlow `fad6b3cf5a7d51a437bd01ee929853bc8554b618`
 - MediaPipe `e2f6a19ba4de1d21780d7e73bc101ce0d9b3306e`
+- XNNPACK `68167d1fefa50296f0588ec280f48c58357ca898`
 
 Update this table whenever a binary is rebuilt.
 
@@ -116,6 +122,8 @@ under "Source versions" above.
   https://github.com/tensorflow/tensorflow/tree/v2.19.0/third_party
 - Android, iOS, and macOS:
   https://github.com/tensorflow/tensorflow/tree/fad6b3cf5a7d51a437bd01ee929853bc8554b618/third_party
+  The MediaPipe workspace pins XNNPACK, KleidiAI, cpuinfo, and pthreadpool
+  itself, in its `WORKSPACE` file, and those pins take precedence.
 
 ## MediaPipe
 

@@ -89,5 +89,6 @@ diff <(nm -gU "$OLD" | awk '$2=="T"{print $3}' | sort) \
   unprefixed names.
 - Re-sync `Headers/` in every xcframework slice from `src/include` if the
   TensorFlow commit changed, and keep the slices' headers identical.
-- Update `THIRD_PARTY_NOTICES.md` and the attribution prose in `NOTICES`.
+- Update `THIRD_PARTY_NOTICES.md`, including its "Source versions" table,
+  and the attribution prose in `NOTICES`.
 - Add the CHANGELOG bullet.

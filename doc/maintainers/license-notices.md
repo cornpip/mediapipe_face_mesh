@@ -11,7 +11,9 @@ Attributions and what each bundled component is: `THIRD_PARTY_NOTICES.md`.
   attribution prose between them. Re-sync the copies whenever either source
   file changes.
 - A new or rebuilt bundled binary or model updates both
-  `THIRD_PARTY_NOTICES.md` and the `NOTICES` attribution prose.
+  `THIRD_PARTY_NOTICES.md` and the `NOTICES` attribution prose. A rebuilt
+  runtime binary also updates the "Source versions" table in
+  `THIRD_PARTY_NOTICES.md`.
 
 Verify: `flutter build bundle` in `example/`, then gunzip
 `example/build/flutter_assets/NOTICES.Z` and confirm every block of `NOTICES`

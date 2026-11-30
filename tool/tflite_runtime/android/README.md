@@ -13,7 +13,10 @@ workspace, with two changes from a stock build:
   out. No crash has been seen on Android. The runtimes shipped up to 3.3.0
   had no SME kernels either, and the SME path could not be tested on an
   Android device that supports it, so it stays off until one is available.
-  `../apple/README.md` explains why all three defines go together.
+  `../apple/README.md` explains why all three defines go together. KleidiAI
+  was already off on Android, because the workspace turns the i8mm kernels
+  off there and XNNPACK enables KleidiAI only with them. Only the two SME
+  defines change the result.
 
 ## Requirements
 
@@ -38,7 +41,8 @@ mkdir mpfm_runtime
 cp <this dir>/BUILD <this dir>/../apple/create_op_resolver.cc mpfm_runtime/
 ```
 
-Append the SDK and NDK to `WORKSPACE`:
+Append these four lines to `WORKSPACE`. They are the exact settings the
+shipped binaries were built with.
 
 ```
 android_sdk_repository(name = "androidsdk", path = "<sdk>")
@@ -47,18 +51,21 @@ bind(name = "android/crosstool", actual = "@androidndk//:toolchain")
 register_toolchains("@androidndk//:all")
 ```
 
-The first three lines are what MediaPipe's `setup_android_sdk_and_ndk.sh`
-appends. The `register_toolchains` line is also needed. Without it Bazel
-resolves a stub C++ toolchain and every compile step fails with
-`/bin/false`.
+| Setting | Value | Why |
+| --- | --- | --- |
+| NDK | 28.2.13676358 (r28c) | the version the binaries were built with |
+| `api_level` | 21 | must stay at or below the plugin's `minSdk` (24) |
+| `android/crosstool` | `@androidndk//:toolchain` | the `android` config in `.bazelrc` points at it |
+| `register_toolchains` | `@androidndk//:all` | without it Bazel resolves a stub C++ toolchain and every compile step fails with `/bin/false` |
 
-Keep `api_level` at or below the plugin's `minSdk` (24). A higher level
-lets the linker bind libc symbols that older devices do not have, and the
-library then fails to load there. The runtimes shipped up to 3.3.0 were
-built at API 30 and required `aligned_alloc` (API 28).
+An `api_level` above `minSdk` lets the linker bind libc symbols that older
+devices do not have, and the library then fails to load there. The runtimes
+shipped up to 3.3.0 were built at API 30 and required `aligned_alloc`
+(API 28).
 
-Build once per ABI and copy the output before the next build overwrites
-it. The workspace has no `x86_64` config, so that one spells out the flags.
+Build once per ABI. Every build writes to the same output path, so copy
+the file and run the Verify steps on it before starting the next build. The
+workspace has no `x86_64` config, so that one spells out the flags.
 
 ```
 T=//mpfm_runtime:libmpfm_tensorflowlite_c.so
@@ -83,8 +90,10 @@ binary.
 
 For each ABI: the SONAME must be the file name, the exported functions must
 be the same list as in the binary being replaced, and no libc import may
-carry a symbol version above the plugin's `minSdk`. The export list is the
-same on every ABI, so a new ABI is compared against the `arm64-v8a` binary.
+carry a symbol version above the plugin's `minSdk`. `NEW` is the build of
+one ABI, and `OLD` is the committed binary of the same ABI. The export list
+is the same on every ABI, so for an ABI that has no committed binary yet,
+point `OLD` at the `arm64-v8a` one.
 
 ```
 NEW=bazel-bin/mpfm_runtime/libmpfm_tensorflowlite_c.so
@@ -95,6 +104,7 @@ exports() {
     | sed 's/@.*//' | sort -u
 }
 
+readelf -h "$NEW" | grep Machine       # the ABI you meant to build
 readelf -d "$NEW" | grep SONAME        # libmpfm_tensorflowlite_c.so
 diff <(exports "$OLD") <(exports "$NEW")   # no output
 readelf --dyn-syms -W "$NEW" | awk '$7=="UND"' | grep '@LIBC_[O-Z]'   # no output
@@ -103,7 +113,8 @@ readelf --dyn-syms -W "$NEW" | awk '$7=="UND"' | grep '@LIBC_[O-Z]'   # no outpu
 `LIBC_O` is API 26 and later letters are newer. `LIBC_N` (API 24) and
 plain `LIBC` are fine.
 
-For `arm64-v8a`, no SME instruction may remain:
+For `arm64-v8a`, no SME instruction may remain. Run this on the
+`arm64-v8a` build only. On another ABI it prints 0 whatever the flags were.
 
 ```
 llvm-objdump -d --no-show-raw-insn --mattr=+sve,+sme,+sme2 "$NEW" \
