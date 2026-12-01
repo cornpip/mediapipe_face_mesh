@@ -185,12 +185,17 @@ replaced. `NEW` is the packed archive and `OLD` is the committed one of the
 same slice. The committed archives are already prefixed with `mpfm_`, so
 the prefix is removed before the comparison. `exports` takes an archive and
 an architecture. `lipo -thin` refuses an archive that is not fat, which is
-the case for the device slice, so that archive is copied as it is.
+the case for the device slice, so that archive is copied as it is. Each
+call uses its own temporary file, because `diff` runs the two calls at the
+same time.
 
 ```
 exports() {
-  lipo -thin "$2" "$1" -output /tmp/thin.a 2>/dev/null || cp "$1" /tmp/thin.a
-  nm -gU /tmp/thin.a | awk '$2=="T"{print $3}' | sed 's/^_mpfm_/_/' | sort
+  local thin
+  thin=$(mktemp)
+  lipo -thin "$2" "$1" -output "$thin" 2>/dev/null || cp "$1" "$thin"
+  nm -gU "$thin" | awk '$2=="T"{print $3}' | sed 's/^_mpfm_/_/' | sort
+  rm -f "$thin"
 }
 
 NEW=libTensorFlowLiteC.a
