@@ -170,14 +170,8 @@ For the runtimes built from TensorFlow `fad6b3c`.
 | Android `arm64-v8a` | 56 | 56 | OK | 2026-12-01 | Galaxy Tab S11 Ultra SM-X930 |
 | Android `x86_64` | 56 | 56 | OK | 2026-12-01 | Android 17 x86_64 emulator |
 | Android `armeabi-v7a` | 32 | 32 | OK | 2026-12-01 | Android 11 x86 emulator through ARM translation |
-| macOS arm64 | 56 | 56 | OK | 2026-11-30 | Apple silicon Mac |
-| macOS x86_64 | 56 | 56 | OK | 2026-11-30 | Apple silicon Mac through Rosetta |
-| iOS simulator arm64 | 56 | 56 | OK | 2026-11-30 | iPhone 17 simulator, iOS 26.5 |
+| macOS arm64 | 56 | 56 | OK | 2026-12-01 | Apple silicon Mac |
+| macOS x86_64 | 56 | 56 | OK | 2026-12-01 | Apple silicon Mac through Rosetta |
+| iOS simulator arm64 | 56 | 56 | OK | 2026-12-01 | iPhone 17 simulator, iOS 26.5 |
 | iOS simulator x86_64 | not run | | | | no x86_64 simulator runtime |
-| iOS device arm64 | 56 | 56 | OK | 2026-11-30 | linked as a macOS arm64 program |
-
-The 2026-11-30 rows ran an earlier version of `check.c`. It failed only
-when the runtime wrote more bytes than the header's size, it did not
-compare the version string, and its `num_threads` test could not fail. The
-sizes in those rows are the ones it printed, and they are equal. Run the
-current version on those runtimes when a Mac is next at hand.
+| iOS device arm64 | 56 | 56 | OK | 2026-12-01 | linked as a macOS arm64 program |
