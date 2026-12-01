@@ -47,16 +47,18 @@ What each redistributed TensorFlow Lite component was built from.
 | iOS `ios-arm64` | `fad6b3c` | `e2f6a19` | `68167d1` | Arm SME, SME2, KleidiAI | `tool/tflite_runtime/apple/` |
 | iOS `ios-arm64_x86_64-simulator` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | `tool/tflite_runtime/apple/` |
 | macOS `macos-arm64_x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | `tool/tflite_runtime/apple/` |
-| Windows x64 | `fad6b3c` | `e2f6a19` (CMake build) | `68167d1` | none | `tool/tflite_runtime/windows/` |
+| Windows x64 | `fad6b3c` | `e2f6a19` (CMake build) | `68167d1` | AVX-VNNI-INT8, AVX512-FP16, AVX512-BF16 | `tool/tflite_runtime/windows/` |
 
 The runtimes built at TensorFlow `fad6b3c` report their version as
 `2.20.0-dev0+selfbuilt`.
 
-Two of the entries are defaults of the MediaPipe workspace's `.bazelrc`, not
-flags chosen for this package. It turns the i8mm kernels off in every Android
-build, which also leaves KleidiAI off there, and it turns the AVX512-AMX
-kernels off in every build that runs on Linux or macOS. The SME, SME2, and
-KleidiAI entries are flags passed for that build.
+Some of the entries are defaults of the build, not flags chosen for this
+package. The MediaPipe workspace's `.bazelrc` turns the i8mm kernels off in
+every Android build, which also leaves KleidiAI off there, and it turns the
+AVX512-AMX kernels off in every build that runs on Linux or macOS. XNNPACK's
+CMake build turns the AVX-VNNI-INT8, AVX512-FP16, and AVX512-BF16 kernels off
+when the compiler is MSVC. The SME, SME2, and KleidiAI entries are flags
+passed for that build.
 
 The iOS simulator and macOS binaries were built by hand before their recipe
 existed. The recipe was written afterwards and checked against them.
