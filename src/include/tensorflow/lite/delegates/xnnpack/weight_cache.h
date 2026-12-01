@@ -15,7 +15,6 @@ limitations under the License.
 #ifndef TENSORFLOW_LITE_DELEGATES_XNNPACK_WEIGHT_CACHE_H_
 #define TENSORFLOW_LITE_DELEGATES_XNNPACK_WEIGHT_CACHE_H_
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -56,24 +55,14 @@ inline constexpr char kInMemoryCachePath[] = ":memory";
 // When reading a cache file, the cache should be rejected if `version`
 // doesn't match `kVersion`.
 struct XNNPackCacheHeader {
-  enum : uint64_t { kInvalidHeader = 0, kVersion = 2 };
+  enum : uint64_t { kInvalidHeader = 0, kVersion = 1 };
   uint64_t version;
+  uint8_t xnnpack_build_identifier[32];
   uint64_t buffer_list_offset;
   uint64_t buffer_list_size;
 };
 
-// Checks if the file at the given path is compatible with the current XNNPack
-// weight cache.
 bool IsCompatibleCacheFile(const char* path);
-
-// Checks if the opened file is compatible with the current XNNPack weight
-// cache.
-//
-// Position in the file may be changed during the function execution but is
-// restored upon exiting.
-//
-// Note: the file descriptor must be open and valid.
-bool IsCompatibleCacheFile(FileDescriptorView fd);
 
 struct PackIdentifier {
   enum { kNoId = SIZE_MAX };
@@ -132,11 +121,6 @@ class WeightCacheBuilder {
     return fd_.IsValid();
   }
 
-  [[nodiscard]]
-  bool IsBuilding() const {
-    return is_build_step_;
-  }
-
   // Reopens the given file to add data to it.
   //
   // This should be only called from the weight cache provider.
@@ -160,8 +144,8 @@ class WeightCacheBuilder {
   // The buffer space must have been reserved before using `Reserve`. If not, a
   // new call to `Reserve` will be done and the data will be copied over.
   [[nodiscard /*The location to the appended data should be saved.*/]]
-  BufferLocation Append(PackIdentifier pack_id, const void* data, uint64_t size,
-                        int fingerprint_id);
+  BufferLocation Append(PackIdentifier pack_id, const void* data,
+                        uint64_t size);
 
   // Writes the flatbuffer to disk.
   [[nodiscard /*Writing the weight cache can fail.*/]]
@@ -216,7 +200,7 @@ class WeightCacheBuilder {
   FileDescriptorView fd_;
   std::string file_path_;
 
-  std::atomic<bool> is_build_step_ = false;
+  bool is_build_step_ = false;
 };
 
 // Allows XNNPack to directly load packed weights from disk instead of having to
@@ -258,11 +242,6 @@ class MMapWeightCacheProvider {
 
   [[nodiscard /*Starting to build a cache file may fail.*/]]
   bool StartBuild(const char* file_path, FileDescriptor fd = FileDescriptor());
-
-  // If the cache is still being built, this signals that all of the building
-  // operations are done and that `CanStartBuildStep()` should now return
-  // `false`.
-  void StopBuild() { building_run_ = false; }
 
   // Sets the weight file path and loads it.
   [[nodiscard /*Loading a cache file may fail.*/]]
@@ -332,7 +311,7 @@ class MMapWeightCacheProvider {
   // Returns true if any weights have been added to the underlying builder.
   [[nodiscard]]
   bool IsBuilding() const {
-    return builder_.IsBuilding();
+    return is_build_step_;
   };
 
   // Returns true if a file is mapped or a file path is set.
@@ -413,6 +392,12 @@ class MMapWeightCacheProvider {
   // fully done. To detect misuse, we still want to raise an error when XNNPack
   // tries to append data to an existing file (i.e. when this is `false`).
   bool building_run_ = false;
+
+  // True between StartBuildStep and StopBuildStep.
+  //
+  // This is used to check whether the builder is active, which means that some
+  // of the buffers are not available/can't be retrieved.
+  bool is_build_step_ = false;
 
   // Stores the loaded buffer addresses corresponding to the given offset in the
   // cache file.

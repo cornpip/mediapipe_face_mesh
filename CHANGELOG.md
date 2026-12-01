@@ -1,5 +1,18 @@
-## 3.3.1-wip
+## 3.4.0-wip
 
+- add Android `armeabi-v7a` (32-bit ARM) support
+  - an app that restricted `abiFilters` to `arm64-v8a` and `x86_64` because
+    of this plugin can drop that restriction
+- fix the Android `arm64-v8a` and `x86_64` TensorFlow Lite runtimes
+  requiring Android 9 (API 28) libc symbols, which could fail to load on
+  Android 7.0 to 8.1 although `minSdk` is 24
+  - both are rebuilt for API 21 from the MediaPipe commit the iOS device
+    slice uses, with XNNPACK's Arm SME, SME2, and KleidiAI kernels disabled
+    on `arm64-v8a`
+- rebuild the Windows TensorFlow Lite runtime from the TensorFlow and
+  XNNPACK commits the other platforms use (it was TensorFlow 2.19.0)
+  - `FaceMeshDelegate.cpu` no longer runs the mesh models 4~5x slower than
+    `xnnpack` on Windows
 - import `package:flutter/widgets.dart` instead of the deprecated
   `package:flutter/material.dart` in `FaceDetectionPainter` and
   `FaceMeshPainter`

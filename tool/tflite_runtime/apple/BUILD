@@ -1,4 +1,5 @@
 load("@build_bazel_rules_apple//apple:ios.bzl", "ios_static_framework")
+load("@build_bazel_rules_apple//apple:macos.bzl", "macos_static_framework")
 
 package(default_visibility = ["//visibility:private"])
 
@@ -26,9 +27,10 @@ cc_library(
     ],
 )
 
-# Build with the three --define flags from README.md. Without them the SME
-# kernels are compiled back in:
-#   bazel build -c opt --config=ios_arm64 \
+# The iOS device slice and the iOS simulator slice. README.md has the command
+# for each. Build the device slice with the three --define flags from there.
+# Without them the SME kernels are compiled back in:
+#   bazelisk build -c opt --config=ios_arm64 \
 #     --define=xnn_enable_arm_sme=false \
 #     --define=xnn_enable_arm_sme2=false \
 #     --define=xnn_enable_kleidiai=false \
@@ -37,5 +39,14 @@ ios_static_framework(
     name = "TensorFlowLiteC_framework",
     bundle_name = "TensorFlowLiteC",
     minimum_os_version = "12.0",
+    deps = [":tensorflow_lite_c"],
+)
+
+# The macOS slice. 10.15 is the plugin's macOS deployment target. The arm64
+# half is raised to 11.0, the first macOS on Apple silicon.
+macos_static_framework(
+    name = "TensorFlowLiteC_macos_framework",
+    bundle_name = "TensorFlowLiteC",
+    minimum_os_version = "10.15",
     deps = [":tensorflow_lite_c"],
 )

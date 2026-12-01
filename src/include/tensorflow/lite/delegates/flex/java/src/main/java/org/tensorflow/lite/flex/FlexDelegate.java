@@ -13,7 +13,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
 
-package src.include.tensorflow.lite.delegates.flex.java.src.main.java.org.tensorflow.lite.flex;
+package org.tensorflow.lite.flex;
 
 import java.io.Closeable;
 import org.tensorflow.lite.Delegate;

@@ -1161,11 +1161,6 @@ typedef struct TfLiteRegistration {
   /// NOTE: if the data is already in the desired format, simply implement this
   /// function to return `nullptr` and implement the free function to be a
   /// no-op.
-  ///
-  /// NOTE: For a Delegate kernel, returns `TfLiteKernelInitFailed()` if it
-  /// fails on the initialization. This eventually causes user's API call to
-  /// InterpreterBuilder::operator() or Interpreter::ModifyGraphWithDelegate()
-  /// to return an error.
   void* (*init)(TfLiteContext* context, const char* buffer, size_t length);
 
   /// The pointer `buffer` is the data previously returned by an init
@@ -1352,15 +1347,7 @@ typedef enum TfLiteDelegateFlags {
   /// operator information using `Profiler::EventType::OPERATOR_INVOKE_EVENT`
   /// and the results will appear in the operator-wise Profiling section and not
   /// in the Delegate internal section.
-  kTfLiteDelegateFlagsPerOperatorProfiling = 4,
-
-  // This flag can be used by callers to hint that the delegate is likely to
-  // delegate the entire graph to a single delegate so certain allocations can
-  // be skipped.
-  // This is an ADVANCED feature and should only be used if the caller has
-  // prior knowledge that the delegate will fully delegate all subgraphs
-  // to a single delegate.
-  kTfLiteDelegateFlagsHintFullyDelegatedToSingleDelegate = 8,
+  kTfLiteDelegateFlagsPerOperatorProfiling = 4
 } TfLiteDelegateFlags;
 
 /// WARNING: This is an experimental interface that is subject to change.
@@ -1511,10 +1498,6 @@ TfLiteRunStep TfLiteTensorGetDataKnownStep(const TfLiteTensor* t);
 /// evaluation step. This makes the shape available earlier for subsequent
 /// operations.
 TfLiteRunStep TfLiteTensorGetShapeKnownStep(const TfLiteTensor* t);
-
-/// Returns a sentinel value to be used as the user_data field of a TfLiteNode
-/// when the kernel initialization fails.
-void* TfLiteKernelInitFailed();
 
 /** @} */
 // Ends `\addtogroup`, it's important for the doc generator that this doesn't

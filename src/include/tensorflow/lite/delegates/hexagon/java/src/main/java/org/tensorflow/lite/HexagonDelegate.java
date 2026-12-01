@@ -12,7 +12,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
-package src.include.tensorflow.lite.delegates.hexagon.java.src.main.java.org.tensorflow.lite;
+package org.tensorflow.lite;
 
 import android.content.Context;
 import java.io.Closeable;

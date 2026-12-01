@@ -13,7 +13,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
 
-package src.include.tensorflow.lite.delegates.nnapi.java.src.main.java.org.tensorflow.lite.nnapi;
+package org.tensorflow.lite.nnapi;
 
 import org.tensorflow.lite.Delegate;
 import org.tensorflow.lite.TensorFlowLite;

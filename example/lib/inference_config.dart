@@ -30,8 +30,8 @@ typedef IsolatePipelineArgs = ({
   MeshMode meshMode,
 });
 
-/// XNNPACK with the default CPU fallback: same speed as cpu on Android,
-/// 4~5x faster on Windows.
+/// XNNPACK with the default CPU fallback. It runs at about the speed of
+/// cpu on Android and Windows.
 const FaceMeshDelegate preferredDelegate = FaceMeshDelegate.xnnpack;
 
 /// Faces tracked at once in the multi-face flow, and the detector's
