@@ -17,15 +17,32 @@ iOS header declared the options struct as 32 bytes while the binary wrote
 - The size the header gives the options struct equals the number of bytes
   the runtime writes into it. The program calls
   `TfLiteXNNPackDelegateOptionsDefault()` on a buffer it owns and looks for
-  the last byte that changed.
-- The runtime reads `num_threads` and `flags` where the header puts them.
-  The program sets both, creates a delegate, and reads them back through
-  `TfLiteXNNPackDelegateGetOptions()` and `TfLiteXNNPackDelegateGetFlags()`.
-- `TfLiteVersion()` is the version the recipe expects.
+  the last byte that changed. The struct ends in a pointer, so it has no
+  tail padding and the two numbers must be equal.
+- The runtime reads `flags` where the header puts it. The program sets a
+  value that differs from the default, creates a delegate, and compares it
+  with what `TfLiteXNNPackDelegateGetFlags()` returns.
+- The runtime reads `num_threads` where the header puts it. The runtime
+  creates a thread pool only when the count it reads is above 1. The
+  program creates one delegate with 1 thread and one with 3, and expects
+  `TfLiteXNNPackDelegateGetThreadPool()` to return null for the first and a
+  pool for the second.
+- `TfLiteVersion()` is `2.20.0-dev0+selfbuilt`. When the runtimes move to
+  another TensorFlow commit, pass the new string with
+  `-DMPFM_EXPECTED_TFLITE_VERSION` (`/D` for `cl`) or change the default
+  in `check.c`.
+- The header gives `TfLiteQuantizationParams` 8 bytes, with `scale` at 0
+  and `zero_point` at 4.
 
 It does not check the offset of the other option fields. The plugin sets
 only `num_threads`. If it starts setting another field, add that field
 here.
+
+The `TfLiteQuantizationParams` check compares the header with fixed
+numbers, not with the runtime. The runtime returns that struct by value
+from a tensor, which the program cannot observe without loading a model.
+`bench/mine/integration_test/interpreter_test.dart` reads the parameters
+of a quantized model through the runtime and covers that path.
 
 ## Expected output
 
@@ -33,15 +50,16 @@ here.
 TfLiteVersion=2.20.0-dev0+selfbuilt pointer=8 bytes
 header sizeof(TfLiteXNNPackDelegateOptions)=56
 header offsets num_threads=0 flags=8
-header sizeof(TfLiteQuantizationParams)=8
 runtime writes up to byte 56 of the options struct
 defaults num_threads=0 flags=0x3
 runtime reports flags=0x1, set 0x1
-runtime copy num_threads=3 threadpool=created
+threadpool with num_threads=1: 0, with num_threads=3: 1
+header TfLiteQuantizationParams size=8 scale=0 zero_point=4
 RESULT: OK
 ```
 
-On `armeabi-v7a` the pointer is 4 bytes and both sizes are 32. The exit
+On `armeabi-v7a` the pointer is 4 bytes and the options struct is 32 bytes
+in both lines. The exit
 code is 0 on `RESULT: OK` and 1 otherwise.
 
 ## Windows
@@ -144,16 +162,22 @@ AArch64 convention, which Apple platforms share for this case.
 
 ## Last run
 
-2026-11-30, for the runtimes built from TensorFlow `fad6b3c`.
+For the runtimes built from TensorFlow `fad6b3c`.
 
-| Runtime | Header size | Bytes written | Fields | Where |
-| --- | --- | --- | --- | --- |
-| Windows x64 | 56 | 56 | match | Windows 11 desktop |
-| Android `arm64-v8a` | 56 | 56 | match | Galaxy Tab S11 Ultra SM-X930 |
-| Android `x86_64` | 56 | 56 | match | Android 17 x86_64 emulator |
-| Android `armeabi-v7a` | 32 | 32 | match | Android 11 x86 emulator through ARM translation |
-| macOS arm64 | 56 | 56 | match | Apple silicon Mac |
-| macOS x86_64 | 56 | 56 | match | Apple silicon Mac through Rosetta |
-| iOS simulator arm64 | 56 | 56 | match | iPhone 17 simulator, iOS 26.5 |
-| iOS simulator x86_64 | not run | | | no x86_64 simulator runtime |
-| iOS device arm64 | 56 | 56 | match | linked as a macOS arm64 program |
+| Runtime | Header size | Bytes written | Result | Date | Where |
+| --- | --- | --- | --- | --- | --- |
+| Windows x64 | 56 | 56 | OK | 2026-12-01 | Windows 11 desktop |
+| Android `arm64-v8a` | 56 | 56 | OK | 2026-12-01 | Galaxy Tab S11 Ultra SM-X930 |
+| Android `x86_64` | 56 | 56 | OK | 2026-12-01 | Android 17 x86_64 emulator |
+| Android `armeabi-v7a` | 32 | 32 | OK | 2026-12-01 | Android 11 x86 emulator through ARM translation |
+| macOS arm64 | 56 | 56 | OK | 2026-11-30 | Apple silicon Mac |
+| macOS x86_64 | 56 | 56 | OK | 2026-11-30 | Apple silicon Mac through Rosetta |
+| iOS simulator arm64 | 56 | 56 | OK | 2026-11-30 | iPhone 17 simulator, iOS 26.5 |
+| iOS simulator x86_64 | not run | | | | no x86_64 simulator runtime |
+| iOS device arm64 | 56 | 56 | OK | 2026-11-30 | linked as a macOS arm64 program |
+
+The 2026-11-30 rows ran an earlier version of `check.c`. It failed only
+when the runtime wrote more bytes than the header's size, it did not
+compare the version string, and its `num_threads` test could not fail. The
+sizes in those rows are the ones it printed, and they are equal. Run the
+current version on those runtimes when a Mac is next at hand.
