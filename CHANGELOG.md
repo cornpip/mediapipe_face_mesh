@@ -1,4 +1,4 @@
-## 3.4.0-wip
+## 3.4.0
 
 - add Android `armeabi-v7a` (32-bit ARM) support
   - an app that restricted `abiFilters` to `arm64-v8a` and `x86_64` because
