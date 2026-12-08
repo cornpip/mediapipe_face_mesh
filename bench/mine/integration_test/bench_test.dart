@@ -20,9 +20,9 @@ const int kDriftCheckInterval = 30;
 /// while a frozen or wandering ROI collapses toward zero.
 const double kDriftIouFloor = 0.2;
 
-/// Delegate/model matrix. cpu runs every model; xnnpack runs v1 (cpu
-/// parity) and v2 (checks full-graph delegation) but skips attention
-/// (custom ops split its graph, so it mirrors cpu).
+/// Delegate/model matrix. cpu runs every model on the built-in kernels.
+/// xnnpack runs v1 and v2 (checks full-graph delegation) but skips
+/// attention, whose custom ops split its graph.
 const List<FaceMeshDelegate> kDelegates = <FaceMeshDelegate>[
   FaceMeshDelegate.cpu,
   FaceMeshDelegate.xnnpack,

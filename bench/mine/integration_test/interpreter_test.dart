@@ -65,7 +65,7 @@ void main() {
       expect(inputInfo.type, TfliteTensorType.float32);
       expect(inputInfo.elementCount, 146 * 2);
       expect(inputInfo.byteSize, 146 * 2 * 4);
-      expect(interpreter.activeDelegate, FaceMeshDelegate.cpu);
+      expect(interpreter.activeDelegate, FaceMeshDelegate.xnnpack);
 
       interpreter.setInput(0, input);
       interpreter.invoke();
@@ -109,7 +109,10 @@ void main() {
   });
 
   test('the XNNPACK delegate agrees with the CPU path', () {
-    final TfliteInterpreter cpu = TfliteInterpreter.fromBuffer(modelBytes);
+    final TfliteInterpreter cpu = TfliteInterpreter.fromBuffer(
+      modelBytes,
+      delegate: FaceMeshDelegate.cpu,
+    );
     final TfliteInterpreter xnnpack = TfliteInterpreter.fromBuffer(
       modelBytes,
       delegate: FaceMeshDelegate.xnnpack,

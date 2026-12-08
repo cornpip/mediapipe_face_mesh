@@ -58,10 +58,10 @@ changing the harness or interpreting surprising numbers.
    GPU-enabled runtime measured the 192x192 mesh several times slower on
    GPU than CPU/XNNPACK on a 2025 flagship: dispatch/transfer overhead
    dominates at this model size.
-7. **cpu vs xnnpack parity is expected, not a bug.** The bundled runtime
-   is built with XNNPACK and TFLite applies it automatically in cpu mode,
-   so both delegates execute the same kernels. The matrix keeps one
-   xnnpack config only to demonstrate the parity.
+7. **cpu runs the built-in kernels from 3.5.0 (#58).** The runtimes are
+   built without XNNPACK as a default delegate, so cpu is slower than
+   xnnpack. A cpu result equal to xnnpack means a rebuild brought the
+   default delegate back.
 8. **Lock files:** the bench apps' pubspec.locks are independent of the
    package's own example lock; regenerating them with a current Flutter is
    fine and does not need to match the package's SDK pin.
