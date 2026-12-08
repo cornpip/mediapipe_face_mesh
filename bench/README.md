@@ -81,6 +81,8 @@ Extra suites in `mine/integration_test`, run per file with
 multi-ROI batch, geometry and blendshapes, option validation, NV21
 conversion timing). `multiface_profile_test.dart` prints per-stage
 multi-face cost by model, delegate, and resolution.
+`delegate_speed_test.dart` prints the ms per `invoke` of each bundled
+model with the cpu and xnnpack delegates, without the pipeline around it.
 
 Optional camera-cadence scenario (mine only, see Protocol):
 
