@@ -59,9 +59,12 @@ changing the harness or interpreting surprising numbers.
    GPU than CPU/XNNPACK on a 2025 flagship: dispatch/transfer overhead
    dominates at this model size.
 7. **cpu runs the built-in kernels from 3.5.0 (#58).** The runtimes are
-   built without XNNPACK as a default delegate, so cpu is slower than
-   xnnpack. A cpu result equal to xnnpack means a rebuild brought the
-   default delegate back.
+   built without XNNPACK as a default delegate. cpu is slower than xnnpack
+   except on Apple silicon Macs, where the two are about as fast, so the
+   timing alone does not show which kernels ran. `interpreter_test` fails
+   when the cpu output is bit-identical to xnnpack, which means a rebuild
+   brought the default delegate back. The runtime also logs "Created
+   TensorFlow Lite XNNPACK delegate for CPU" only when XNNPACK is applied.
 8. **Lock files:** the bench apps' pubspec.locks are independent of the
    package's own example lock; regenerating them with a current Flutter is
    fine and does not need to match the package's SDK pin.

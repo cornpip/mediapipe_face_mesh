@@ -136,6 +136,42 @@ void main() {
     }
   });
 
+  // The built-in kernels and XNNPACK round differently, so their outputs
+  // differ in the last bits. An output identical to XNNPACK means the
+  // runtime applied XNNPACK to the cpu interpreter as a default delegate.
+  test('the CPU path does not run on XNNPACK', () {
+    final TfliteInterpreter cpu = TfliteInterpreter.fromBuffer(
+      modelBytes,
+      delegate: FaceMeshDelegate.cpu,
+      threads: 1,
+    );
+    final TfliteInterpreter xnnpack = TfliteInterpreter.fromBuffer(
+      modelBytes,
+      delegate: FaceMeshDelegate.xnnpack,
+      threads: 1,
+    );
+    try {
+      cpu
+        ..setInput(0, input)
+        ..invoke();
+      xnnpack
+        ..setInput(0, input)
+        ..invoke();
+      final Float32List a = cpu.output(0);
+      final Float32List b = xnnpack.output(0);
+      int differing = 0;
+      for (int i = 0; i < a.length; i++) {
+        if (a[i] != b[i]) {
+          differing++;
+        }
+      }
+      expect(differing, greaterThan(0));
+    } finally {
+      cpu.close();
+      xnnpack.close();
+    }
+  });
+
   test('rejects bad models, bad inputs, and use after close', () {
     expect(
       () => TfliteInterpreter.fromBuffer(Uint8List.fromList(<int>[1, 2, 3, 4])),
