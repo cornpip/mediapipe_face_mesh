@@ -83,7 +83,8 @@ Every processor (`FaceDetectorProcessor`, `FaceMeshProcessor`,
 
 - `FaceMeshDelegate.xnnpack` (default): runs on XNNPACK.
 - `FaceMeshDelegate.cpu`: runs on TensorFlow Lite's built-in CPU kernels,
-  without XNNPACK. Slower. Use it to stay off XNNPACK.
+  without XNNPACK. Use it to stay off XNNPACK. Slower on Android, iOS
+  devices, Windows, and Intel Macs. About as fast on Apple silicon Macs.
 
 ### Input Formats
 

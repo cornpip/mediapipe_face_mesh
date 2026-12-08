@@ -4,8 +4,8 @@
   `FaceDetectorProcessor`, `FaceMeshProcessor`, `FaceBlendshapesProcessor`,
   and `TfliteInterpreter`. Apps that pass no `delegate` keep the same speed
 - `FaceMeshDelegate.cpu` now runs TensorFlow Lite's built-in CPU kernels
-  without XNNPACK, and is slower. Pass `xnnpack` or no `delegate` to keep
-  the earlier speed
+  without XNNPACK. It is slower, except on Apple silicon Macs. Pass
+  `xnnpack` or no `delegate` to keep the earlier speed
 
 ## 3.4.0
 
