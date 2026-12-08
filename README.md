@@ -81,10 +81,9 @@ final faceMeshProcessor = await FaceMeshProcessor.create();
 Every processor (`FaceDetectorProcessor`, `FaceMeshProcessor`,
 `FaceBlendshapesProcessor`) accepts a `delegate` option.
 
-- `FaceMeshDelegate.cpu` (default)
-- `FaceMeshDelegate.xnnpack`
-
-They perform about the same on Android and on Windows.
+- `FaceMeshDelegate.xnnpack` (default): runs on XNNPACK.
+- `FaceMeshDelegate.cpu`: runs on TensorFlow Lite's built-in CPU kernels,
+  without XNNPACK. Slower. Use it to stay off XNNPACK.
 
 ### Input Formats
 
@@ -340,8 +339,9 @@ final Float32List scores = interpreter.output(0);
 
 - The runtime includes the TFLite builtin operators and the MediaPipe
   custom operators. A model that needs other operators fails to load.
-- Delegates are `FaceMeshDelegate.cpu` and `FaceMeshDelegate.xnnpack`.
-  There is no GPU delegate.
+- Delegates are `FaceMeshDelegate.xnnpack` (default) and
+  `FaceMeshDelegate.cpu`, as in [Delegates](#delegates). There is no GPU
+  delegate.
 - A nested list with another element count resizes that input to the
   list's shape. `resizeInput` does the same explicitly.
 - `outputData` returns a typed list of the tensor's own type (`Int32List`

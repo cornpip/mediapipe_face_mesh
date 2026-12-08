@@ -103,8 +103,7 @@ Store thinning ships only the device slice of the bundled xcframework.
 
 ## Notes
 
-- `cpu` and `xnnpack` are within noise of each other: the bundled runtime
-  applies XNNPACK in cpu mode too.
+- These runs predate 3.5.0, when `cpu` also ran XNNPACK.
 - FaceMesh-V2 lets XNNPACK delegate its whole graph in one partition (471
   of 471 nodes; the attention model's custom ops split its graph), but its
   256x256 input carries 1.8x the pixels of the attention model's 192x192,
