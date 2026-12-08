@@ -10,7 +10,8 @@
 namespace tflite {
 
 std::unique_ptr<MutableOpResolver> CreateOpResolver() {  // NOLINT
-  auto resolver = std::make_unique<tflite::ops::builtin::BuiltinOpResolver>();
+  auto resolver = std::make_unique<
+      tflite::ops::builtin::BuiltinOpResolverWithoutDefaultDelegates>();
   mediapipe::MediaPipe_RegisterTfLiteOpResolver(resolver.get());
   return resolver;
 }

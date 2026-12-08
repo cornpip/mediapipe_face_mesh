@@ -1,3 +1,12 @@
+## 3.5.0-wip
+
+- `FaceMeshDelegate.xnnpack` is now the default `delegate` of
+  `FaceDetectorProcessor`, `FaceMeshProcessor`, `FaceBlendshapesProcessor`,
+  and `TfliteInterpreter`. Apps that pass no `delegate` keep the same speed
+- `FaceMeshDelegate.cpu` now runs TensorFlow Lite's built-in CPU kernels
+  without XNNPACK, and is slower. Pass `xnnpack` or no `delegate` to keep
+  the earlier speed
+
 ## 3.4.0
 
 - add Android `armeabi-v7a` (32-bit ARM) support

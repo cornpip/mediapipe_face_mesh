@@ -92,8 +92,10 @@ operator resolver also registers the MediaPipe custom operators required by
 
 - **Android, iOS, and macOS**: built from the MediaPipe Bazel workspace, which
   pins its own `org_tensorflow` commit and applies MediaPipe's TensorFlow
-  patches. A local `tflite::CreateOpResolver()` returns `BuiltinOpResolver`
-  combined with MediaPipe's `MediaPipe_RegisterTfLiteOpResolver`.
+  patches. A local `tflite::CreateOpResolver()` returns
+  `BuiltinOpResolverWithoutDefaultDelegates`, as upstream does, combined with
+  MediaPipe's `MediaPipe_RegisterTfLiteOpResolver`. XNNPACK runs only
+  when the XNNPACK delegate is added.
   The iOS device slice (`ios-arm64`) is built with XNNPACK's Arm SME, SME2,
   and KleidiAI kernels disabled (`xnn_enable_arm_sme=false`,
   `xnn_enable_arm_sme2=false`, `xnn_enable_kleidiai=false`), because they
