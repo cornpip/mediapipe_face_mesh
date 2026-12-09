@@ -33,10 +33,11 @@ set_target_properties(mediapipe_face_mesh PROPERTIES
   # Dart opens this library with dlopen, and the runner's RUNPATH does not
   # apply to the libraries it needs. $ORIGIN finds the runtime next to it in
   # the bundle. The build-tree path is never used, so a moved bundle still
-  # loads.
-  SKIP_BUILD_RPATH ON
+  # loads. It is set as a property because CMake 3.22 mangles $ORIGIN in a
+  # link option.
+  BUILD_WITH_INSTALL_RPATH ON
+  INSTALL_RPATH "$ORIGIN"
 )
-target_link_options(mediapipe_face_mesh PRIVATE "-Wl,-rpath,$ORIGIN")
 
 # Flutter debug/profile app builds configure this target as a CMake Debug
 # build, which compiles without optimization and makes the pixel-processing
