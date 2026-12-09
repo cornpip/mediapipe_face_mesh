@@ -3,7 +3,8 @@
 - `FaceMeshDelegate.xnnpack` is now the default `delegate` of
   `FaceDetectorProcessor`, `FaceMeshProcessor`, `FaceBlendshapesProcessor`,
   and `TfliteInterpreter`. Apps that pass no `delegate` keep the same speed
-  - `activeDelegate` now reports `xnnpack` for these apps
+  - their `activeDelegate` now reports `xnnpack`, or `cpu` after a delegate
+    fallback
 - `FaceMeshDelegate.cpu` now runs TensorFlow Lite's built-in CPU kernels
   without XNNPACK. It is slower, except on Apple silicon Macs. Pass
   `xnnpack` or no `delegate` to keep the earlier speed
