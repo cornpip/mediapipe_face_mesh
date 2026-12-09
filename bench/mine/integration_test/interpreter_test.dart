@@ -65,7 +65,7 @@ void main() {
       expect(inputInfo.type, TfliteTensorType.float32);
       expect(inputInfo.elementCount, 146 * 2);
       expect(inputInfo.byteSize, 146 * 2 * 4);
-      expect(interpreter.activeDelegate, FaceMeshDelegate.cpu);
+      expect(interpreter.activeDelegate, FaceMeshDelegate.xnnpack);
 
       interpreter.setInput(0, input);
       interpreter.invoke();
@@ -109,7 +109,10 @@ void main() {
   });
 
   test('the XNNPACK delegate agrees with the CPU path', () {
-    final TfliteInterpreter cpu = TfliteInterpreter.fromBuffer(modelBytes);
+    final TfliteInterpreter cpu = TfliteInterpreter.fromBuffer(
+      modelBytes,
+      delegate: FaceMeshDelegate.cpu,
+    );
     final TfliteInterpreter xnnpack = TfliteInterpreter.fromBuffer(
       modelBytes,
       delegate: FaceMeshDelegate.xnnpack,
@@ -127,6 +130,42 @@ void main() {
       for (int i = 0; i < expected.length; i++) {
         expect(actual[i], closeTo(expected[i], 1e-3), reason: 'score $i');
       }
+    } finally {
+      cpu.close();
+      xnnpack.close();
+    }
+  });
+
+  // The built-in kernels and XNNPACK round differently, so their outputs
+  // differ in the last bits. An output identical to XNNPACK means the
+  // runtime applied XNNPACK to the cpu interpreter as a default delegate.
+  test('the CPU path does not run on XNNPACK', () {
+    final TfliteInterpreter cpu = TfliteInterpreter.fromBuffer(
+      modelBytes,
+      delegate: FaceMeshDelegate.cpu,
+      threads: 1,
+    );
+    final TfliteInterpreter xnnpack = TfliteInterpreter.fromBuffer(
+      modelBytes,
+      delegate: FaceMeshDelegate.xnnpack,
+      threads: 1,
+    );
+    try {
+      cpu
+        ..setInput(0, input)
+        ..invoke();
+      xnnpack
+        ..setInput(0, input)
+        ..invoke();
+      final Float32List a = cpu.output(0);
+      final Float32List b = xnnpack.output(0);
+      int differing = 0;
+      for (int i = 0; i < a.length; i++) {
+        if (a[i] != b[i]) {
+          differing++;
+        }
+      }
+      expect(differing, greaterThan(0));
     } finally {
       cpu.close();
       xnnpack.close();

@@ -29,8 +29,9 @@ Redistributed in this package:
 | `android/src/main/jniLibs/x86_64/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime, with its SONAME set to the file name |
 | `ios/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework` | Prebuilt TensorFlow Lite C runtime (`ios-arm64`, `ios-arm64_x86_64-simulator`) with a flattened copy of the C API headers |
 | `macos/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework` | Prebuilt TensorFlow Lite C runtime (`macos-arm64_x86_64`) with a flattened copy of the C API headers |
-| `windows/blobs/mpfm_tensorflowlite_c.dll` | Prebuilt TensorFlow Lite C runtime (x64) |
-| `windows/blobs/mpfm_tensorflowlite_c.lib` | Import library for the DLL above, generated from its export table |
+| `windows/blobs/x64/mpfm_tensorflowlite_c.dll` | Prebuilt TensorFlow Lite C runtime (x64) |
+| `windows/blobs/x64/mpfm_tensorflowlite_c.lib` | Import library for the DLL above, generated from its export table |
+| `linux/blobs/arm64/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime (arm64), with its SONAME set to the file name |
 
 Each redistributed header retains its original Apache-2.0 file notice.
 
@@ -48,6 +49,7 @@ What each redistributed TensorFlow Lite component was built from.
 | iOS `ios-arm64_x86_64-simulator` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | `tool/tflite_runtime/apple/` |
 | macOS `macos-arm64_x86_64` | `fad6b3c` | `e2f6a19` | `68167d1` | none on arm64, AVX512-AMX on x86_64 | `tool/tflite_runtime/apple/` |
 | Windows x64 | `fad6b3c` | `e2f6a19` (CMake build) | `68167d1` | AVX-VNNI-INT8, AVX512-FP16, AVX512-BF16 | `tool/tflite_runtime/windows/` |
+| Linux arm64 | `fad6b3c` | `e2f6a19` (CMake build) | `68167d1` | Arm SME, SME2, KleidiAI | `tool/tflite_runtime/linux/` |
 
 The runtimes built at TensorFlow `fad6b3c` report their version as
 `2.20.0-dev0+selfbuilt`.
@@ -63,9 +65,9 @@ passed for that build.
 The iOS simulator and macOS binaries were built by hand before their recipe
 existed. The recipe was written afterwards and checked against them.
 
-Windows is built with TensorFlow Lite's CMake build, not in the MediaPipe
-workspace. Its MediaPipe column is the commit the operator sources and the
-TensorFlow patches come from.
+Windows and Linux are built with TensorFlow Lite's CMake build, not in the
+MediaPipe workspace. Their MediaPipe column is the commit the operator sources
+and the TensorFlow patches come from.
 
 Every runtime in the table registers the seven MediaPipe custom operators
 listed under "Modifications" below. A rebuilt runtime must keep them, or
@@ -92,8 +94,10 @@ operator resolver also registers the MediaPipe custom operators required by
 
 - **Android, iOS, and macOS**: built from the MediaPipe Bazel workspace, which
   pins its own `org_tensorflow` commit and applies MediaPipe's TensorFlow
-  patches. A local `tflite::CreateOpResolver()` returns `BuiltinOpResolver`
-  combined with MediaPipe's `MediaPipe_RegisterTfLiteOpResolver`.
+  patches. A local `tflite::CreateOpResolver()` returns
+  `BuiltinOpResolverWithoutDefaultDelegates`, as upstream does, combined with
+  MediaPipe's `MediaPipe_RegisterTfLiteOpResolver`. XNNPACK runs only
+  when the XNNPACK delegate is added.
   The iOS device slice (`ios-arm64`) is built with XNNPACK's Arm SME, SME2,
   and KleidiAI kernels disabled (`xnn_enable_arm_sme=false`,
   `xnn_enable_arm_sme2=false`, `xnn_enable_kleidiai=false`), because they
@@ -114,6 +118,13 @@ operator resolver also registers the MediaPipe custom operators required by
   the source encoding, excludes one experimental source file that MSVC
   rejects, and makes the DLL export the C API and the XNNPACK delegate
   functions. The recipe is in `tool/tflite_runtime/windows/`.
+- **Linux**: built the same way as Windows, from the same sources. The build
+  wrapper links every static library into one shared library, sets its
+  SONAME to the file name, and makes it export the C API and the XNNPACK
+  delegate functions. It is built with the same three XNNPACK kernel sets
+  disabled as the Android `arm64-v8a` runtime. It is cross-compiled on
+  Ubuntu 22.04, so it needs glibc 2.34 or newer and the libstdc++ of GCC 12
+  or newer. The recipe is in `tool/tflite_runtime/linux/`.
 
 No changes were made to TensorFlow Lite's inference behavior beyond operator
 registration and the build configuration described above. The vendored headers
@@ -139,8 +150,9 @@ https://github.com/tensorflow/tensorflow/tree/fad6b3cf5a7d51a437bd01ee929853bc85
 - Android, iOS, and macOS: the MediaPipe workspace pins XNNPACK, KleidiAI,
   cpuinfo, and pthreadpool itself, in its `WORKSPACE` file, and those pins
   take precedence.
-- Windows: XNNPACK is the commit in the table. The other dependencies are
-  the versions TensorFlow's CMake modules fetch at that commit.
+- Windows and Linux: XNNPACK is the commit in the table. The other
+  dependencies are the versions TensorFlow's CMake modules fetch at that
+  commit.
 
 ## MediaPipe
 

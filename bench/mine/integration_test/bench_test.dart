@@ -20,9 +20,7 @@ const int kDriftCheckInterval = 30;
 /// while a frozen or wandering ROI collapses toward zero.
 const double kDriftIouFloor = 0.2;
 
-/// Delegate/model matrix. cpu runs every model; xnnpack runs v1 (cpu
-/// parity) and v2 (checks full-graph delegation) but skips attention
-/// (custom ops split its graph, so it mirrors cpu).
+/// Delegate/model matrix. Every model runs with both delegates.
 const List<FaceMeshDelegate> kDelegates = <FaceMeshDelegate>[
   FaceMeshDelegate.cpu,
   FaceMeshDelegate.xnnpack,
@@ -32,9 +30,6 @@ const List<FaceMeshModel> kModels = <FaceMeshModel>[
   FaceMeshModel.attention,
   FaceMeshModel.v2,
 ];
-
-bool skipConfig(FaceMeshDelegate delegate, FaceMeshModel model) =>
-    delegate == FaceMeshDelegate.xnnpack && model == FaceMeshModel.attention;
 
 Future<FaceMeshImage> loadRgbaAsset(String assetPath) async {
   final ByteData data = await rootBundle.load(assetPath);
@@ -318,9 +313,6 @@ void main() {
   group('single image (cold pipeline: detector + mesh per call)', () {
     for (final FaceMeshDelegate delegate in kDelegates) {
       for (final FaceMeshModel model in kModels) {
-        if (skipConfig(delegate, model)) {
-          continue;
-        }
         testWidgets('delegate=${delegate.name} model=${model.name}', (
           WidgetTester tester,
         ) async {
@@ -382,9 +374,6 @@ void main() {
   void streamingMatrix({double? pacedFps}) {
     for (final FaceMeshDelegate delegate in kDelegates) {
       for (final FaceMeshModel model in kModels) {
-        if (skipConfig(delegate, model)) {
-          continue;
-        }
         testWidgets('delegate=${delegate.name} model=${model.name}', (
           WidgetTester tester,
         ) async {

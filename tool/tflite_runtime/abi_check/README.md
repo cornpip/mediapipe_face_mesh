@@ -68,10 +68,24 @@ In an "x64 Native Tools Command Prompt for VS 2022", from this directory:
 
 ```
 cl /nologo /utf-8 /I ..\..\..\src\include check.c ^
-  ..\..\..\windows\blobs\mpfm_tensorflowlite_c.lib /Fe:check.exe
-copy ..\..\..\windows\blobs\mpfm_tensorflowlite_c.dll .
+  ..\..\..\windows\blobs\x64\mpfm_tensorflowlite_c.lib /Fe:check.exe
+copy ..\..\..\windows\blobs\x64\mpfm_tensorflowlite_c.dll .
 .\check.exe
 ```
+
+## Linux
+
+On the arm64 Linux machine, from this directory:
+
+```
+gcc -O1 -I ../../../src/include check.c \
+  -L ../../../linux/blobs/arm64 -l:libmpfm_tensorflowlite_c.so \
+  -Wl,-rpath,"$PWD/../../../linux/blobs/arm64" -o check
+./check
+```
+
+The runtime also prints
+`INFO: Created TensorFlow Lite XNNPACK delegate for CPU.` on Linux.
 
 ## Android
 
@@ -167,11 +181,14 @@ For the runtimes built from TensorFlow `fad6b3c`.
 | Runtime | Header size | Bytes written | Result | Date | Where |
 | --- | --- | --- | --- | --- | --- |
 | Windows x64 | 56 | 56 | OK | 2026-12-01 | Windows 11 desktop |
+| Linux arm64 | 56 | 56 | OK | 2026-12-09 | Raspberry Pi 5, Debian 13 |
 | Android `arm64-v8a` | 56 | 56 | OK | 2026-12-01 | Galaxy Tab S11 Ultra SM-X930 |
 | Android `x86_64` | 56 | 56 | OK | 2026-12-01 | Android 17 x86_64 emulator |
 | Android `armeabi-v7a` | 32 | 32 | OK | 2026-12-01 | Android 11 x86 emulator through ARM translation |
-| macOS arm64 | 56 | 56 | OK | 2026-12-01 | Apple silicon Mac |
-| macOS x86_64 | 56 | 56 | OK | 2026-12-01 | Apple silicon Mac through Rosetta |
-| iOS simulator arm64 | 56 | 56 | OK | 2026-12-01 | iPhone 17 simulator, iOS 26.5 |
+| macOS arm64 | 56 | 56 | OK | 2026-12-08 | Apple silicon Mac |
+| macOS x86_64 | 56 | 56 | OK | 2026-12-08 | Apple silicon Mac through Rosetta |
+| iOS simulator arm64 | 56 | 56 | OK | 2026-12-08 | iPhone 17 Pro simulator, iOS 26.5 |
 | iOS simulator x86_64 | not run | | | | no x86_64 simulator runtime |
-| iOS device arm64 | 56 | 56 | OK | 2026-12-01 | linked as a macOS arm64 program |
+| iOS device arm64 | 56 | 56 | OK | 2026-12-08 | linked as a macOS arm64 program |
+
+CI runs the Linux check on Ubuntu 22.04 arm64 for every pull request.

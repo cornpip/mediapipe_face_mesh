@@ -290,10 +290,16 @@ enum FaceMeshPixelFormat {
 
 /// Delegate types supported by the native runtime.
 enum FaceMeshDelegate {
-  /// Execute on the built-in CPU interpreter.
+  /// Run on TensorFlow Lite's built-in CPU kernels, without XNNPACK.
+  ///
+  /// Slower than [xnnpack], except on Apple silicon Macs, where the two are
+  /// about as fast.
   cpu,
 
-  /// Use the XNNPACK delegate when available.
+  /// Run on the XNNPACK delegate. The default of every processor.
+  ///
+  /// Operators that XNNPACK does not support, such as the custom operators
+  /// of the attention mesh model, run on the built-in CPU kernels.
   xnnpack,
 }
 
@@ -1221,8 +1227,8 @@ class FaceDetectorProcessor {
   ///
   /// Commonly adjusted options:
   /// - [model] selects short-range, full-range dense, or full-range sparse.
-  /// - [delegate] selects CPU or XNNPACK execution; check `activeDelegate`
-  ///   for the delegate actually in use.
+  /// - [delegate] selects XNNPACK (the default) or the built-in CPU kernels;
+  ///   check `activeDelegate` for the delegate actually in use.
   /// - [threads] sets the TFLite thread count. Defaults to half the CPU
   ///   cores clamped to 1..4 (MediaPipe's default).
   /// - [allowDelegateFallback] allows CPU fallback when the requested delegate
@@ -1244,7 +1250,7 @@ class FaceDetectorProcessor {
     double? minDetectionConfidence,
     double minSuppressionThreshold = 0.3,
     int maxResults = 1,
-    FaceMeshDelegate delegate = FaceMeshDelegate.cpu,
+    FaceMeshDelegate delegate = FaceMeshDelegate.xnnpack,
     bool allowDelegateFallback = true,
     double roiScaleX = 1.5,
     double roiScaleY = 1.5,
@@ -1516,8 +1522,8 @@ class FaceMeshProcessor {
   /// Creates the native interpreter and loads a model.
   ///
   /// Commonly adjusted options:
-  /// - [delegate] selects CPU or XNNPACK execution; check `activeDelegate`
-  ///   for the delegate actually in use.
+  /// - [delegate] selects XNNPACK (the default) or the built-in CPU kernels;
+  ///   check `activeDelegate` for the delegate actually in use.
   /// - [threads] sets the TFLite thread count. Defaults to half the CPU
   ///   cores clamped to 1..4 (MediaPipe's default).
   /// - [allowDelegateFallback] allows CPU fallback when the requested delegate
@@ -1556,7 +1562,7 @@ class FaceMeshProcessor {
     bool enableRoiTracking = true,
     FaceMeshModel model = FaceMeshModel.v2,
     bool enableIris = false,
-    FaceMeshDelegate delegate = FaceMeshDelegate.cpu,
+    FaceMeshDelegate delegate = FaceMeshDelegate.xnnpack,
     bool allowDelegateFallback = true,
   }) async {
     validateThreads(threads);
@@ -1907,8 +1913,8 @@ class FaceBlendshapesProcessor {
 
   /// Loads the bundled face blendshapes model.
   ///
-  /// - [delegate] selects CPU or XNNPACK execution; check `activeDelegate`
-  ///   for the delegate actually in use.
+  /// - [delegate] selects XNNPACK (the default) or the built-in CPU kernels;
+  ///   check `activeDelegate` for the delegate actually in use.
   /// - [threads] sets the TFLite thread count. Defaults to half the CPU
   ///   cores clamped to 1..4 (MediaPipe's default).
   /// - [allowDelegateFallback] allows CPU fallback when the requested delegate
@@ -1916,7 +1922,7 @@ class FaceBlendshapesProcessor {
   ///   built. Set it to false to fail creation instead.
   static Future<FaceBlendshapesProcessor> create({
     int? threads,
-    FaceMeshDelegate delegate = FaceMeshDelegate.cpu,
+    FaceMeshDelegate delegate = FaceMeshDelegate.xnnpack,
     bool allowDelegateFallback = true,
   }) async {
     validateThreads(threads);

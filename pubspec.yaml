@@ -1,6 +1,6 @@
 name: mediapipe_face_mesh
 description: "Real-time on-device MediaPipe face detection and face mesh. 478 landmarks with iris, multi-face tracking, ARKit-style blendshapes, and 3D head pose."
-version: 3.4.0
+version: 3.5.0-wip
 homepage: "https://github.com/cornpip/mediapipe_face_mesh.git"
 
 environment:
@@ -36,6 +36,8 @@ flutter:
       macos:
         ffiPlugin: true
       windows:
+        ffiPlugin: true
+      linux:
         ffiPlugin: true
 
   assets:

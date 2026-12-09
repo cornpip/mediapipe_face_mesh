@@ -15,7 +15,7 @@ dependencies:
   image: ^4.1.7
   camera: ^0.12.0
   permission_handler: ^11.3.1
-  # Windows and macOS demo: USB/UVC camera preview
+  # USB/UVC camera preview on desktop
   flutter_ffi_uvc: ^1.1.0
 
   mediapipe_face_mesh:

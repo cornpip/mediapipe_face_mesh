@@ -1,3 +1,19 @@
+## 3.5.0-wip
+
+- `FaceMeshDelegate.xnnpack` is now the default `delegate` of
+  `FaceDetectorProcessor`, `FaceMeshProcessor`, `FaceBlendshapesProcessor`,
+  and `TfliteInterpreter`. Apps that pass no `delegate` keep the same speed
+  - their `activeDelegate` now reports `xnnpack`, or `cpu` after a delegate
+    fallback
+- `FaceMeshDelegate.cpu` now runs TensorFlow Lite's built-in CPU kernels
+  without XNNPACK. It is slower, except on Apple silicon Macs. Pass
+  `xnnpack` or no `delegate` to keep the earlier speed
+- add Linux arm64 support
+  - the bundled TensorFlow Lite runtime is built for arm64 only, and the
+    build stops on other Linux architectures
+  - it needs glibc 2.34 or newer and the libstdc++ of GCC 12 or newer, such
+    as Ubuntu 22.04, Debian 12, or Raspberry Pi OS bookworm
+
 ## 3.4.0
 
 - add Android `armeabi-v7a` (32-bit ARM) support

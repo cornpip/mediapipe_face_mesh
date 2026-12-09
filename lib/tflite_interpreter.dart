@@ -204,8 +204,8 @@ class TfliteInterpreter {
   /// The bytes are copied once into native memory, so [model] can be
   /// discarded after this returns.
   ///
-  /// - [delegate] selects CPU or XNNPACK execution; check [activeDelegate]
-  ///   for the delegate actually in use.
+  /// - [delegate] selects XNNPACK (the default) or the built-in CPU kernels;
+  ///   check [activeDelegate] for the delegate actually in use.
   /// - [threads] sets the thread count. Defaults to half the CPU cores
   ///   clamped to 1..4.
   /// - [allowDelegateFallback] allows CPU fallback when the requested delegate
@@ -215,7 +215,7 @@ class TfliteInterpreter {
   factory TfliteInterpreter.fromBuffer(
     Uint8List model, {
     int? threads,
-    FaceMeshDelegate delegate = FaceMeshDelegate.cpu,
+    FaceMeshDelegate delegate = FaceMeshDelegate.xnnpack,
     bool allowDelegateFallback = true,
   }) {
     if (model.isEmpty) {
@@ -249,7 +249,7 @@ class TfliteInterpreter {
   factory TfliteInterpreter.fromFile(
     String path, {
     int? threads,
-    FaceMeshDelegate delegate = FaceMeshDelegate.cpu,
+    FaceMeshDelegate delegate = FaceMeshDelegate.xnnpack,
     bool allowDelegateFallback = true,
   }) {
     validateThreads(threads);
