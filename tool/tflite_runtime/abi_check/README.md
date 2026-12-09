@@ -73,6 +73,20 @@ copy ..\..\..\windows\blobs\mpfm_tensorflowlite_c.dll .
 .\check.exe
 ```
 
+## Linux
+
+On the arm64 Linux machine, from this directory:
+
+```
+gcc -O1 -I ../../../src/include check.c \
+  -L ../../../linux/blobs -l:libmpfm_tensorflowlite_c.so \
+  -Wl,-rpath,"$PWD/../../../linux/blobs" -o check
+./check
+```
+
+The runtime also prints
+`INFO: Created TensorFlow Lite XNNPACK delegate for CPU.` on Linux.
+
 ## Android
 
 Build once per ABI with the NDK's clang, then run on a device or emulator
@@ -167,6 +181,7 @@ For the runtimes built from TensorFlow `fad6b3c`.
 | Runtime | Header size | Bytes written | Result | Date | Where |
 | --- | --- | --- | --- | --- | --- |
 | Windows x64 | 56 | 56 | OK | 2026-12-01 | Windows 11 desktop |
+| Linux arm64 | 56 | 56 | OK | 2026-12-09 | Raspberry Pi 5, Debian 13 |
 | Android `arm64-v8a` | 56 | 56 | OK | 2026-12-01 | Galaxy Tab S11 Ultra SM-X930 |
 | Android `x86_64` | 56 | 56 | OK | 2026-12-01 | Android 17 x86_64 emulator |
 | Android `armeabi-v7a` | 32 | 32 | OK | 2026-12-01 | Android 11 x86 emulator through ARM translation |

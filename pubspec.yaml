@@ -37,6 +37,8 @@ flutter:
         ffiPlugin: true
       windows:
         ffiPlugin: true
+      linux:
+        ffiPlugin: true
 
   assets:
     - assets/models/

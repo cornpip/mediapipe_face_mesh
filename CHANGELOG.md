@@ -6,6 +6,9 @@
 - `FaceMeshDelegate.cpu` now runs TensorFlow Lite's built-in CPU kernels
   without XNNPACK. It is slower, except on Apple silicon Macs. Pass
   `xnnpack` or no `delegate` to keep the earlier speed
+- add Linux arm64 support
+  - the bundled TensorFlow Lite runtime is built for arm64 only, and the
+    build stops on other Linux architectures
 
 ## 3.4.0
 

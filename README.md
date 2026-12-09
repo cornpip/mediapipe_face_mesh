@@ -14,6 +14,7 @@ the package. The only dependency is `ffi`.
 | iOS | 13.0+ |
 | macOS | 10.15+ (arm64, x86_64) |
 | Windows | x64 |
+| Linux | arm64 |
 
 Requires Dart `>=3.12.0 <4.0.0` and Flutter `>=3.44.0`.
 
