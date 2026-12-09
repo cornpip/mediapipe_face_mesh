@@ -43,8 +43,9 @@ resolver also registers the MediaPipe custom operators TransformTensorBilinear,
 TransformLandmarks, Landmarks2TransformMatrix, MaxPoolingWithArgmax2D,
 MaxUnpooling2D, Convolution2DTransposeBias, and Resampler. The iOS device
 binary, the Android arm64-v8a binary, and the Linux arm64 binary are also
-built without XNNPACK's Arm SME and KleidiAI kernels. On iOS and macOS the exported symbols are renamed
-with an mpfm_ prefix. No other change was made to TensorFlow Lite.
+built without XNNPACK's Arm SME and KleidiAI kernels. On iOS and macOS the
+exported symbols are renamed with an mpfm_ prefix. No other change was made to
+TensorFlow Lite.
 
 MediaPipe, Copyright The MediaPipe Authors. The face detection, face landmark,
 attention mesh, FaceMesh-V2 landmark, iris, and blendshapes models, the face

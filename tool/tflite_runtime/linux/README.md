@@ -19,10 +19,10 @@ adjustment from the Windows one is there.
 
 The runtime is cross-compiled on an x86_64 machine, in the Ubuntu 22.04
 image that `Dockerfile` describes. The cross compiler links against Ubuntu
-22.04's arm64 glibc and libstdc++, so the runtime loads on glibc 2.34 or
-newer with the libstdc++ of GCC 12 or newer: Ubuntu 22.04, Debian 12, and
-Raspberry Pi OS bookworm, for example. Building on a newer system raises
-that floor. A build on Debian 13 needed glibc 2.38 and did not load on
+22.04's arm64 glibc and libstdc++. The runtime needs glibc 2.34 or newer
+and the libstdc++ of GCC 12 or newer. Ubuntu 22.04, Debian 12, and
+Raspberry Pi OS bookworm have both. Building on a newer system raises that
+floor. A build on Debian 13 needed glibc 2.38 and did not load on
 Raspberry Pi OS bookworm.
 
 The remaining dependencies (Abseil, Eigen, FlatBuffers, ruy, pthreadpool,
@@ -167,8 +167,14 @@ done   # GLIBC_2.34 or lower, GLIBCXX_3.4.30 or lower
 See `../android/README.md` for what the operator check does and does not
 prove.
 
-Now copy the library to `linux/blobs/arm64/`. The remaining steps use the file
-there.
+Then copy it from the volume to `linux/blobs/arm64/`, on the host:
+
+```
+docker run --rm -v mpfm-linux-src:/src -v <repo>/linux/blobs/arm64:/out \
+  mpfm-linux-arm64 cp /src/build/libmpfm_tensorflowlite_c.so /out/
+```
+
+The remaining steps use the file there.
 
 Run the layout check in `../abi_check/` against the new binary. It confirms
 that the headers in `src/include` still describe the runtime's structs.

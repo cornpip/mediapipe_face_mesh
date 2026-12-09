@@ -14,7 +14,7 @@ the package. The only dependency is `ffi`.
 | iOS | 13.0+ |
 | macOS | 10.15+ (arm64, x86_64) |
 | Windows | x64 |
-| Linux | arm64, glibc 2.34+ (Ubuntu 22.04, Debian 12, Raspberry Pi OS bookworm, or newer) |
+| Linux | arm64, glibc 2.34+ and libstdc++ of GCC 12+ (Ubuntu 22.04, Debian 12, Raspberry Pi OS bookworm, or newer) |
 
 Requires Dart `>=3.12.0 <4.0.0` and Flutter `>=3.44.0`.
 
@@ -84,8 +84,8 @@ Every processor (`FaceDetectorProcessor`, `FaceMeshProcessor`,
 
 - `FaceMeshDelegate.xnnpack` (default): runs on XNNPACK.
 - `FaceMeshDelegate.cpu`: runs on TensorFlow Lite's built-in CPU kernels,
-  without XNNPACK. Use it to stay off XNNPACK. Slower on Android, iOS
-  devices, Windows, and Intel Macs. About as fast on Apple silicon Macs.
+  without XNNPACK. Slower on Android, iOS devices, Windows, and Intel Macs.
+  About as fast on Apple silicon Macs.
 
 ### Input Formats
 

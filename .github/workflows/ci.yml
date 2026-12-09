@@ -27,7 +27,9 @@ jobs:
       - run: flutter test
 
   linux-arm64-runtime:
-    # Ubuntu 22.04 is the oldest Linux the README lists.
+    # Ubuntu 22.04 is the oldest Linux the README lists. The runner image can
+    # have a newer libstdc++ than a stock install, so loading the runtime
+    # alone does not prove the floor. The first step checks it.
     runs-on: ubuntu-22.04-arm
     steps:
       - uses: actions/checkout@v4

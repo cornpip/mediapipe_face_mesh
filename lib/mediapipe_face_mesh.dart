@@ -292,8 +292,8 @@ enum FaceMeshPixelFormat {
 enum FaceMeshDelegate {
   /// Run on TensorFlow Lite's built-in CPU kernels, without XNNPACK.
   ///
-  /// Use it to stay off XNNPACK. Slower than [xnnpack], except on Apple
-  /// silicon Macs, where the two are about as fast.
+  /// Slower than [xnnpack], except on Apple silicon Macs, where the two are
+  /// about as fast.
   cpu,
 
   /// Run on the XNNPACK delegate. The default of every processor.

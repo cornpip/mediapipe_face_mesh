@@ -1,12 +1,12 @@
 # Build environment for libmpfm_tensorflowlite_c.so (Linux arm64).
 #
-# An x86_64 Ubuntu 22.04 image with the aarch64 cross compiler. The cross
-# compiler links against Ubuntu 22.04's arm64 glibc 2.35 and GCC 11
-# libstdc++, so the runtime loads on systems that have those or newer.
-# A newer base image raises that floor. See README.md.
+# An x86_64 Ubuntu 22.04 image with the aarch64 cross compiler (GCC 11). It
+# links against Ubuntu 22.04's arm64 glibc and the libstdc++ of GCC 12, so
+# the runtime needs GLIBC_2.34 and GLIBCXX_3.4.30. A newer base image raises
+# that floor. See README.md.
 #
-# The platform is pinned, so a local arm64 ubuntu:22.04 (pulled to test
-# the runtime under emulation) is not picked up as the base.
+# The platform is pinned so that a local arm64 ubuntu:22.04 image is not
+# used as the base.
 FROM --platform=linux/amd64 ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
