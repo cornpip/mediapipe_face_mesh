@@ -25,3 +25,26 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+
+  linux-arm64-runtime:
+    # Ubuntu 22.04 is the oldest Linux the README lists.
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the glibc and libstdc++ versions the runtime needs
+        run: |
+          runtime=linux/blobs/arm64/libmpfm_tensorflowlite_c.so
+          check() {
+            need=$(objdump -T "$runtime" | grep -oE "$1_[0-9.]+" | sed "s/^$1_//" | sort -uV | tail -1)
+            echo "$1 $need, at most $2"
+            [ "$(printf '%s\n' "$need" "$2" | sort -V | tail -1)" = "$2" ]
+          }
+          check GLIBC 2.34
+          check GLIBCXX 3.4.30
+      - name: load and run the runtime
+        working-directory: tool/tflite_runtime/abi_check
+        run: |
+          gcc -O1 -I ../../../src/include check.c \
+            -L ../../../linux/blobs/arm64 -l:libmpfm_tensorflowlite_c.so \
+            -Wl,-rpath,"$PWD/../../../linux/blobs/arm64" -o check
+          ./check
