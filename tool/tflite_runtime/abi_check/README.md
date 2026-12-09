@@ -181,7 +181,7 @@ For the runtimes built from TensorFlow `fad6b3c`.
 | Runtime | Header size | Bytes written | Result | Date | Where |
 | --- | --- | --- | --- | --- | --- |
 | Windows x64 | 56 | 56 | OK | 2026-12-01 | Windows 11 desktop |
-| Linux arm64 | 56 | 56 | OK | 2026-12-09 | Raspberry Pi 5, Debian 13 |
+| Linux arm64 | 56 | 56 | OK | 2026-12-09 | Ubuntu 22.04 arm64 under QEMU (Docker on Windows) |
 | Android `arm64-v8a` | 56 | 56 | OK | 2026-12-01 | Galaxy Tab S11 Ultra SM-X930 |
 | Android `x86_64` | 56 | 56 | OK | 2026-12-01 | Android 17 x86_64 emulator |
 | Android `armeabi-v7a` | 32 | 32 | OK | 2026-12-01 | Android 11 x86 emulator through ARM translation |

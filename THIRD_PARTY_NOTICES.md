@@ -122,7 +122,8 @@ operator resolver also registers the MediaPipe custom operators required by
   wrapper links every static library into one shared library, sets its
   SONAME to the file name, and makes it export the C API and the XNNPACK
   delegate functions. It is built with the same three XNNPACK kernel sets
-  disabled as the Android `arm64-v8a` runtime. The recipe is in
+  disabled as the Android `arm64-v8a` runtime. It is cross-compiled on
+  Ubuntu 22.04, so it needs glibc 2.34 or newer. The recipe is in
   `tool/tflite_runtime/linux/`.
 
 No changes were made to TensorFlow Lite's inference behavior beyond operator
