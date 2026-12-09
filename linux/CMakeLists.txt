@@ -10,10 +10,26 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Only an arm64 runtime is bundled so far. See
 # ../tool/tflite_runtime/linux/README.md for how it is built.
-if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+# The Flutter tool passes the target as FLUTTER_TARGET_PLATFORM. When it
+# cross-builds, CMAKE_SYSTEM_PROCESSOR is still the host's, so the target
+# is checked first.
+if(FLUTTER_TARGET_PLATFORM)
+  set(MPFM_TARGET "${FLUTTER_TARGET_PLATFORM}")
+  set(MPFM_TARGET_IS_ARM64 FALSE)
+  if(MPFM_TARGET STREQUAL "linux-arm64")
+    set(MPFM_TARGET_IS_ARM64 TRUE)
+  endif()
+else()
+  set(MPFM_TARGET "${CMAKE_SYSTEM_PROCESSOR}")
+  set(MPFM_TARGET_IS_ARM64 FALSE)
+  if(MPFM_TARGET MATCHES "^(aarch64|arm64)$")
+    set(MPFM_TARGET_IS_ARM64 TRUE)
+  endif()
+endif()
+if(NOT MPFM_TARGET_IS_ARM64)
   message(FATAL_ERROR
     "mediapipe_face_mesh bundles a TensorFlow Lite runtime for Linux arm64 "
-    "only, not ${CMAKE_SYSTEM_PROCESSOR}.")
+    "only, not ${MPFM_TARGET}.")
 endif()
 
 # The bundled runtime is in a folder per architecture.
