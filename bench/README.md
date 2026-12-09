@@ -74,6 +74,7 @@ python3 bench/tool/aggregate.py bench/logs/*.log
 Results print as `BENCH_JSON {...}` lines; the aggregate script turns all
 logs into one markdown table. Windows desktop: `-d windows` (mine and fdt
 only; the ML Kit mesh package is Android-only).
+Linux arm64 desktop: `-d linux` (mine only).
 
 Extra suites in `mine/integration_test`, run per file with
 `flutter test integration_test/<file> -d <device-id>`.
