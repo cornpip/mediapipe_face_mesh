@@ -68,8 +68,8 @@ In an "x64 Native Tools Command Prompt for VS 2022", from this directory:
 
 ```
 cl /nologo /utf-8 /I ..\..\..\src\include check.c ^
-  ..\..\..\windows\blobs\mpfm_tensorflowlite_c.lib /Fe:check.exe
-copy ..\..\..\windows\blobs\mpfm_tensorflowlite_c.dll .
+  ..\..\..\windows\blobs\x64\mpfm_tensorflowlite_c.lib /Fe:check.exe
+copy ..\..\..\windows\blobs\x64\mpfm_tensorflowlite_c.dll .
 .\check.exe
 ```
 
@@ -79,8 +79,8 @@ On the arm64 Linux machine, from this directory:
 
 ```
 gcc -O1 -I ../../../src/include check.c \
-  -L ../../../linux/blobs -l:libmpfm_tensorflowlite_c.so \
-  -Wl,-rpath,"$PWD/../../../linux/blobs" -o check
+  -L ../../../linux/blobs/arm64 -l:libmpfm_tensorflowlite_c.so \
+  -Wl,-rpath,"$PWD/../../../linux/blobs/arm64" -o check
 ./check
 ```
 

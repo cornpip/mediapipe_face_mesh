@@ -29,9 +29,9 @@ Redistributed in this package:
 | `android/src/main/jniLibs/x86_64/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime, with its SONAME set to the file name |
 | `ios/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework` | Prebuilt TensorFlow Lite C runtime (`ios-arm64`, `ios-arm64_x86_64-simulator`) with a flattened copy of the C API headers |
 | `macos/mediapipe_face_mesh/Frameworks/TensorFlowLiteC.xcframework` | Prebuilt TensorFlow Lite C runtime (`macos-arm64_x86_64`) with a flattened copy of the C API headers |
-| `windows/blobs/mpfm_tensorflowlite_c.dll` | Prebuilt TensorFlow Lite C runtime (x64) |
-| `windows/blobs/mpfm_tensorflowlite_c.lib` | Import library for the DLL above, generated from its export table |
-| `linux/blobs/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime (arm64), with its SONAME set to the file name |
+| `windows/blobs/x64/mpfm_tensorflowlite_c.dll` | Prebuilt TensorFlow Lite C runtime (x64) |
+| `windows/blobs/x64/mpfm_tensorflowlite_c.lib` | Import library for the DLL above, generated from its export table |
+| `linux/blobs/arm64/libmpfm_tensorflowlite_c.so` | Prebuilt TensorFlow Lite C runtime (arm64), with its SONAME set to the file name |
 
 Each redistributed header retains its original Apache-2.0 file notice.
 

@@ -39,14 +39,18 @@ target_compile_definitions(mediapipe_face_mesh PRIVATE NOMINMAX)
 target_include_directories(mediapipe_face_mesh PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/../src/include"
 )
+# The bundled runtime is in a folder per architecture. Only x64 is bundled
+# so far.
+set(MPFM_TFLITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/blobs/x64")
+
 target_link_libraries(mediapipe_face_mesh PRIVATE
-  "${CMAKE_CURRENT_SOURCE_DIR}/blobs/mpfm_tensorflowlite_c.lib"
+  "${MPFM_TFLITE_DIR}/mpfm_tensorflowlite_c.lib"
 )
 
 # Bundle the plugin library and the TensorFlow Lite C runtime it links next
 # to the executable.
 set(mediapipe_face_mesh_bundled_libraries
   $<TARGET_FILE:mediapipe_face_mesh>
-  "${CMAKE_CURRENT_SOURCE_DIR}/blobs/mpfm_tensorflowlite_c.dll"
+  "${MPFM_TFLITE_DIR}/mpfm_tensorflowlite_c.dll"
   PARENT_SCOPE
 )

@@ -1,6 +1,6 @@
 # Bundled TensorFlow Lite runtime: Linux arm64
 
-How `linux/blobs/libmpfm_tensorflowlite_c.so` is built.
+How `linux/blobs/arm64/libmpfm_tensorflowlite_c.so` is built.
 
 Linux follows the Windows recipe in `../windows/`. It uses TensorFlow
 Lite's CMake build on the same sources:
@@ -94,7 +94,7 @@ strip --strip-unneeded -o <src>/build/libmpfm_tensorflowlite_c.so \
 
 `strip --strip-unneeded` removes the debug and local symbols and keeps the
 exported ones. The output to ship is `<src>/build/libmpfm_tensorflowlite_c.so`.
-Leave `linux/blobs/` as it is until the export comparison below has run.
+Leave `linux/blobs/arm64/` as it is until the export comparison below has run.
 
 ## Verify
 
@@ -104,7 +104,7 @@ version must be the one the other platforms report.
 
 ```
 NEW=<src>/build/libmpfm_tensorflowlite_c.so
-OLD=<repo>/linux/blobs/libmpfm_tensorflowlite_c.so   # the committed one, not yet replaced
+OLD=<repo>/linux/blobs/arm64/libmpfm_tensorflowlite_c.so   # the committed one, not yet replaced
 exports() {
   nm -D --defined-only "$1" | awk '{print $3}' | sort
 }
@@ -125,7 +125,7 @@ readelf -d "$NEW" | grep SONAME   # [libmpfm_tensorflowlite_c.so]
 See `../android/README.md` for what the operator check does and does not
 prove.
 
-Now copy the library to `linux/blobs/`. The remaining steps use the file
+Now copy the library to `linux/blobs/arm64/`. The remaining steps use the file
 there.
 
 Run the layout check in `../abi_check/` against the new binary. It confirms

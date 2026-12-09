@@ -1,6 +1,6 @@
 # Bundled TensorFlow Lite runtime: Windows x64
 
-How `windows/blobs/mpfm_tensorflowlite_c.dll` and its import library
+How `windows/blobs/x64/mpfm_tensorflowlite_c.dll` and its import library
 `mpfm_tensorflowlite_c.lib` are built.
 
 The other platforms build the runtime in the MediaPipe Bazel workspace.
@@ -79,7 +79,7 @@ cmake --build <src>\build --target tensorflowlite_c
 | Target | `tensorflowlite_c` | the default target also builds tools the package does not ship |
 
 The outputs are `<src>\build\tflite_c\mpfm_tensorflowlite_c.dll` and
-`mpfm_tensorflowlite_c.lib`. Leave `windows/blobs/` as it is until the
+`mpfm_tensorflowlite_c.lib`. Leave `windows/blobs/x64/` as it is until the
 export comparison below has run. That step compares the new DLL with the
 committed one.
 
@@ -91,7 +91,7 @@ the version must be the one the other platforms report.
 
 ```
 NEW=<src>/build/tflite_c/mpfm_tensorflowlite_c.dll
-OLD=<repo>/windows/blobs/mpfm_tensorflowlite_c.dll   # the committed one, not yet replaced
+OLD=<repo>/windows/blobs/x64/mpfm_tensorflowlite_c.dll   # the committed one, not yet replaced
 exports() {
   llvm-readobj --coff-exports "$1" | grep "Name:" | sed 's/.*Name: //' | sort
 }
@@ -111,7 +111,7 @@ grep -a -o -E '2\.[0-9]+\.[0-9]+-dev0\+selfbuilt' "$NEW" | sort -u   # 2.20.0-de
 prompt lists the same names. See `../android/README.md` for what the
 operator check does and does not prove.
 
-Now copy the DLL and the `.lib` to `windows/blobs/`. The remaining steps
+Now copy the DLL and the `.lib` to `windows/blobs/x64/`. The remaining steps
 use the files there.
 
 Run the layout check in `../abi_check/` against the new binary. It confirms

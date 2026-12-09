@@ -16,7 +16,8 @@ if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
     "only, not ${CMAKE_SYSTEM_PROCESSOR}.")
 endif()
 
-set(MPFM_TFLITE_RUNTIME "${CMAKE_CURRENT_SOURCE_DIR}/blobs/libmpfm_tensorflowlite_c.so")
+# The bundled runtime is in a folder per architecture.
+set(MPFM_TFLITE_RUNTIME "${CMAKE_CURRENT_SOURCE_DIR}/blobs/arm64/libmpfm_tensorflowlite_c.so")
 
 add_library(mediapipe_face_mesh SHARED
   "../src/mediapipe_face_mesh.cc"
