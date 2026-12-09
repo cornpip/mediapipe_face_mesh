@@ -1,4 +1,4 @@
-## 3.5.0-wip
+## 3.5.0
 
 - `FaceMeshDelegate.xnnpack` is now the default `delegate` of
   `FaceDetectorProcessor`, `FaceMeshProcessor`, `FaceBlendshapesProcessor`,
