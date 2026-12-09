@@ -181,7 +181,7 @@ For the runtimes built from TensorFlow `fad6b3c`.
 | Runtime | Header size | Bytes written | Result | Date | Where |
 | --- | --- | --- | --- | --- | --- |
 | Windows x64 | 56 | 56 | OK | 2026-12-01 | Windows 11 desktop |
-| Linux arm64 | 56 | 56 | OK | 2026-12-09 | Ubuntu 22.04 arm64 under QEMU (Docker on Windows) |
+| Linux arm64 | 56 | 56 | OK | 2026-12-09 | Raspberry Pi 5, Debian 13 |
 | Android `arm64-v8a` | 56 | 56 | OK | 2026-12-01 | Galaxy Tab S11 Ultra SM-X930 |
 | Android `x86_64` | 56 | 56 | OK | 2026-12-01 | Android 17 x86_64 emulator |
 | Android `armeabi-v7a` | 32 | 32 | OK | 2026-12-01 | Android 11 x86 emulator through ARM translation |
@@ -190,3 +190,5 @@ For the runtimes built from TensorFlow `fad6b3c`.
 | iOS simulator arm64 | 56 | 56 | OK | 2026-12-08 | iPhone 17 Pro simulator, iOS 26.5 |
 | iOS simulator x86_64 | not run | | | | no x86_64 simulator runtime |
 | iOS device arm64 | 56 | 56 | OK | 2026-12-08 | linked as a macOS arm64 program |
+
+CI runs the Linux check on Ubuntu 22.04 arm64 for every pull request.
