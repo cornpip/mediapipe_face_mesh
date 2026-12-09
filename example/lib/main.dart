@@ -22,7 +22,7 @@ void main() async {
   // Desktop frames come from a USB (UVC) camera; the camera plugin has no
   // image stream there and orientation control only exists on mobile
   // embedders.
-  if (Platform.isWindows || Platform.isMacOS) {
+  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     runApp(MyApp(frameSource: UvcFrameSource()));
     return;
   }
