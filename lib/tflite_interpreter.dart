@@ -1,7 +1,5 @@
 /// Runs an arbitrary TensorFlow Lite model on the runtime this package
 /// bundles.
-///
-/// Experimental: the API may change in any release.
 library;
 
 import 'dart:ffi' as ffi;
@@ -11,13 +9,27 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'package:meta/meta.dart';
 
-import 'mediapipe_face_mesh.dart' show FaceMeshDelegate, FaceMeshException;
+import 'mediapipe_face_mesh.dart' show FaceMeshDelegate;
 import 'src/mediapipe_face_bindings_generated.dart';
 import 'src/native_bindings_loader.dart';
 import 'src/native_helpers.dart';
 
+/// Thrown when the native interpreter fails: a model that cannot be loaded,
+/// tensors that cannot be allocated, or an invocation that fails.
+///
+/// Values that do not fit a tensor throw [ArgumentError] instead.
+class TfliteException implements Exception {
+  /// Creates an exception with a human-readable [message].
+  TfliteException(this.message);
+
+  /// Cause reported by the native runtime.
+  final String message;
+
+  @override
+  String toString() => 'TfliteException($message)';
+}
+
 /// Element type of a tensor.
-@experimental
 enum TfliteTensorType {
   /// 32-bit float.
   float32(1, 4),
@@ -77,7 +89,6 @@ enum TfliteTensorType {
 
 /// Quantization parameters of a tensor:
 /// `real = (quantized - zeroPoint) * scale`.
-@experimental
 @immutable
 class TfliteQuantization {
   /// Creates quantization parameters.
@@ -102,7 +113,6 @@ class TfliteQuantization {
 }
 
 /// Name, type, and shape of one input or output tensor.
-@experimental
 @immutable
 class TfliteTensorInfo {
   /// Creates a tensor description.
@@ -186,7 +196,6 @@ final Finalizer<_NativeHandles> _interpreterFinalizer =
 ///
 /// All calls are synchronous. An instance must be used from the isolate that
 /// created it.
-@experimental
 class TfliteInterpreter {
   TfliteInterpreter._(this._handles) {
     _interpreterFinalizer.attach(this, _handles, detach: this);
@@ -211,7 +220,7 @@ class TfliteInterpreter {
   /// - [allowDelegateFallback] allows CPU fallback when the requested delegate
   ///   cannot be created. Set it to false to fail creation instead.
   ///
-  /// Throws [FaceMeshException] when the model cannot be loaded.
+  /// Throws [TfliteException] when the model cannot be loaded.
   factory TfliteInterpreter.fromBuffer(
     Uint8List model, {
     int? threads,
@@ -244,7 +253,7 @@ class TfliteInterpreter {
   /// Loads the model file at [path]. See [TfliteInterpreter.fromBuffer] for
   /// the options.
   ///
-  /// Throws [FaceMeshException] when the file cannot be read or is not a
+  /// Throws [TfliteException] when the file cannot be read or is not a
   /// model.
   factory TfliteInterpreter.fromFile(
     String path, {
@@ -261,12 +270,12 @@ class TfliteInterpreter {
       try {
         bytes = File(path).readAsBytesSync();
       } on FileSystemException catch (e) {
-        throw FaceMeshException(
+        throw TfliteException(
           'Unable to load model file: $path (${e.osError?.message ?? e.message})',
         );
       }
       if (bytes.isEmpty) {
-        throw FaceMeshException('Unable to load model file: $path');
+        throw TfliteException('Unable to load model file: $path');
       }
       return TfliteInterpreter.fromBuffer(
         bytes,
@@ -312,7 +321,7 @@ class TfliteInterpreter {
         if (modelData != null) {
           pkg_ffi.malloc.free(modelData);
         }
-        throw FaceMeshException(
+        throw TfliteException(
           readCString(faceBindings.mp_interpreter_last_global_error()) ??
               'Failed to create interpreter.',
         );
@@ -406,7 +415,7 @@ class TfliteInterpreter {
       ];
     }
     if (!_resizeNative(index, shape)) {
-      throw FaceMeshException(_lastError('Unable to resize input $index.'));
+      throw TfliteException(_lastError('Unable to resize input $index.'));
     }
     _needsAllocation = true;
     _inputs = null;
@@ -414,7 +423,7 @@ class TfliteInterpreter {
 
   /// Reallocates tensors after [resizeInput].
   ///
-  /// Throws [FaceMeshException] when the model cannot run with the new
+  /// Throws [TfliteException] when the model cannot run with the new
   /// shapes. The inputs then go back to the shapes they had before the
   /// resize, so the interpreter stays usable, but the data they held is
   /// gone and has to be set again.
@@ -429,12 +438,12 @@ class TfliteInterpreter {
     }
     final String message = _lastError('Tensor allocation failed.');
     if (previous != null && _restoreShapes(previous)) {
-      throw FaceMeshException(
+      throw TfliteException(
         '$message The inputs are back to their previous shapes and hold no '
         'data.',
       );
     }
-    throw FaceMeshException(message);
+    throw TfliteException(message);
   }
 
   /// Resizes every input to [shapes] and reallocates. Returns false, with
@@ -613,11 +622,11 @@ class TfliteInterpreter {
 
   /// Runs the model on the current inputs.
   ///
-  /// Throws [FaceMeshException] when inference fails.
+  /// Throws [TfliteException] when inference fails.
   void invoke() {
     _ensureReady();
     if (faceBindings.mp_interpreter_invoke(_context) == 0) {
-      throw FaceMeshException(_lastError('Interpreter invocation failed.'));
+      throw TfliteException(_lastError('Interpreter invocation failed.'));
     }
   }
 
@@ -802,7 +811,7 @@ class TfliteInterpreter {
     final ffi.Pointer<ffi.Void> pointer = faceBindings
         .mp_interpreter_input_data(_context, index);
     if (pointer == ffi.nullptr) {
-      throw FaceMeshException(_lastError('Input $index has no data.'));
+      throw TfliteException(_lastError('Input $index has no data.'));
     }
     return pointer;
   }
@@ -811,7 +820,7 @@ class TfliteInterpreter {
     final ffi.Pointer<ffi.Void> pointer = faceBindings
         .mp_interpreter_output_data(_context, index);
     if (pointer == ffi.nullptr) {
-      throw FaceMeshException(_lastError('Output $index has no data.'));
+      throw TfliteException(_lastError('Output $index has no data.'));
     }
     return pointer;
   }
@@ -823,7 +832,7 @@ class TfliteInterpreter {
           ? faceBindings.mp_interpreter_input_info(_context, index, infoPtr)
           : faceBindings.mp_interpreter_output_info(_context, index, infoPtr);
       if (ok == 0) {
-        throw FaceMeshException(_lastError('Unable to read tensor info.'));
+        throw TfliteException(_lastError('Unable to read tensor info.'));
       }
       final MpTensorInfo info = infoPtr.ref;
       return TfliteTensorInfo(

@@ -1,3 +1,9 @@
+## 3.6.0-wip
+
+- `TfliteInterpreter` is no longer experimental
+  - it now throws `TfliteException` instead of `FaceMeshException`. Code
+    that catches `FaceMeshException` around interpreter calls has to catch
+    `TfliteException`
 ## 3.5.0
 
 - `FaceMeshDelegate.xnnpack` is now the default `delegate` of
