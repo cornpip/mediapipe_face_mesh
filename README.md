@@ -308,9 +308,8 @@ final meshResult = faceMeshProcessor.process(
 
 ### Running Other TFLite Models
 
-Experimental. `TfliteInterpreter` runs any TensorFlow Lite model on the
-runtime this package bundles, so an app does not need a second TFLite
-plugin for its other models.
+`TfliteInterpreter` runs any TensorFlow Lite model on the runtime this package
+bundles, so an app does not need a second TFLite plugin for its other models.
 
 ```dart
 import 'package:mediapipe_face_mesh/tflite_interpreter.dart';
@@ -351,6 +350,12 @@ final Float32List scores = interpreter.output(0);
   the scale and zero point of a quantized tensor.
 - `fromBuffer` copies the model bytes, so the list can be discarded
   afterwards.
+- Native failures, such as a model that cannot be loaded, throw
+  `TfliteException`.
+
+All calls are synchronous, so a large model can drop frames on the UI
+isolate. To avoid that, create the interpreter on a separate isolate and use
+it only there.
 
 ### Overlay Painters
 
