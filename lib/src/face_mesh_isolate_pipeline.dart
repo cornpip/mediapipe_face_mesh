@@ -274,14 +274,27 @@ class FaceMeshIsolatePipeline {
     }
   }
 
-  /// Loads a model asset on behalf of the worker, which has no
-  /// `ServicesBinding` and so cannot use `rootBundle` itself.
+  /// Caches a model on behalf of the worker, which has no `ServicesBinding`
+  /// and so cannot use `rootBundle` itself.
   void _serveAsset(_AssetRequest request) {
-    // Future.sync turns a synchronous throw from load into a reply.
-    Future<ByteData>.sync(() => rootBundle.load(request.key)).then(
-      (ByteData data) => request.reply.send(_AssetReply(data: data)),
-      onError: (Object error) =>
-          request.reply.send(_AssetReply(error: error.toString())),
+    // Future.sync turns a synchronous throw into a reply.
+    Future<String>.sync(() => _cacheAsset(request.key)).then(
+      (String path) => request.reply.send(_AssetReply(path: path)),
+      onError: (Object error, StackTrace stackTrace) {
+        try {
+          request.reply.send(
+            _AssetReply(error: error, stackTrace: stackTrace.toString()),
+          );
+        } on ArgumentError {
+          // The error holds something that cannot be sent.
+          request.reply.send(
+            _AssetReply(
+              error: FaceMeshException(error.toString()),
+              stackTrace: stackTrace.toString(),
+            ),
+          );
+        }
+      },
     );
   }
 

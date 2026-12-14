@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:ffi' as ffi;
-import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -9,6 +8,7 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'package:flutter/services.dart';
 import 'package:mediapipe_face_mesh/src/mediapipe_face_bindings_generated.dart';
 import 'src/native_bindings_loader.dart';
+import 'src/model_cache.dart';
 import 'src/native_helpers.dart';
 import 'src/one_euro_filter.dart';
 

@@ -4,6 +4,16 @@
   - it now throws `TfliteException` instead of `FaceMeshException`. Code
     that catches `FaceMeshException` around interpreter calls has to catch
     `TfliteException`
+- fix the face processors reusing a cached model file of the same size from
+  another version, and a pipeline worker rewriting a model file that the
+  spawning isolate was opening
+  - cache file names now carry a hash of the model. A cache file of the
+    expected size is opened without reading the asset. A pipeline worker
+    asks the spawning isolate to cache its models
+  - a model cache failure in a pipeline worker now reaches
+    `FaceMeshIsolatePipeline.spawn` as the original error, not as
+    `FaceMeshException`
+  - cache files of earlier versions are no longer used and can be deleted
 
 ## 3.5.0
 
