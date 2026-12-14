@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart';
+import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart'
+    show FaceMeshDelegate;
 import 'package:mediapipe_face_mesh/tflite_interpreter.dart';
 
 /// Functional exercises for the generic interpreter, run on the bundled
@@ -172,14 +174,41 @@ void main() {
     }
   });
 
+  test('runs on a worker isolate', () async {
+    final TfliteInterpreter local = TfliteInterpreter.fromBuffer(modelBytes);
+    final Float32List expected;
+    try {
+      local
+        ..setInput(0, input)
+        ..invoke();
+      expected = local.output(0);
+    } finally {
+      local.close();
+    }
+
+    final Uint8List bytes = modelBytes;
+    final Float32List data = input;
+    final Float32List actual = await Isolate.run(() {
+      final TfliteInterpreter worker = TfliteInterpreter.fromBuffer(bytes);
+      try {
+        worker
+          ..setInput(0, data)
+          ..invoke();
+        return worker.output(0);
+      } finally {
+        worker.close();
+      }
+    });
+    expect(actual, expected);
+  });
   test('rejects bad models, bad inputs, and use after close', () {
     expect(
       () => TfliteInterpreter.fromBuffer(Uint8List.fromList(<int>[1, 2, 3, 4])),
-      throwsA(isA<FaceMeshException>()),
+      throwsA(isA<TfliteException>()),
     );
     expect(
       () => TfliteInterpreter.fromFile('does/not/exist.tflite'),
-      throwsA(isA<FaceMeshException>()),
+      throwsA(isA<TfliteException>()),
     );
     expect(
       () => TfliteInterpreter.fromBuffer(Uint8List(0)),
@@ -386,7 +415,7 @@ void main() {
     try {
       // Only one of the two inputs is resized, so the shapes cannot add.
       interpreter.resizeInput(0, <int>[1, 4]);
-      expect(interpreter.invoke, throwsA(isA<FaceMeshException>()));
+      expect(interpreter.invoke, throwsA(isA<TfliteException>()));
 
       expect(interpreter.inputs.first.shape, <int>[1, 3]);
       interpreter
