@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 /// Hash and size of each bundled model, keyed by its file name.
 ///
-/// The hash goes into the cache file name, so a changed model never reuses
-/// the file of an older one. The size tells a complete cache file from a
-/// truncated one without reading the asset. `test/model_cache_test.dart`
-/// checks both against `assets/models`, so update them when a model changes.
+/// The hash goes into the cache file name, so a changed model gets a new
+/// file. The size is checked before an existing file is used, without
+/// reading the asset. `test/model_cache_test.dart` checks both against
+/// `assets/models`.
 const Map<String, ({String hash, int size})> bundledModels = {
   'face_blendshapes.tflite': (hash: '38e30eb9822ba3b7', size: 955312),
   'face_detection_full_range.tflite': (hash: 'b05bf26665c61aa3', size: 1083786),
@@ -45,9 +45,9 @@ final Map<String, Future<String>> _pending = <String, Future<String>>{};
 /// Returns the path of the cache file for the bundled model [fileName].
 ///
 /// A cache file of the recorded size is used as is, and [load] is not
-/// called. Otherwise [load] reads the model and the file is written. Calls
-/// for the same file that overlap share one check and one write, so a file
-/// is never rewritten while another caller may already be opening it.
+/// called. Otherwise [load] reads the model and the file is written.
+/// Overlapping calls for the same file in this isolate share one check and
+/// one write.
 Future<String> cacheModelFile(
   String fileName,
   Future<ByteData> Function() load, {
@@ -67,8 +67,8 @@ Future<String> cacheModelFile(
     load,
   );
   _pending[path] = result;
-  // A block body, so that the callback returns nothing for whenComplete to
-  // wait on.
+  // A block body, because remove returns this future and whenComplete would
+  // wait on it.
   result.whenComplete(() {
     _pending.remove(path);
   }).ignore();

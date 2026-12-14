@@ -333,7 +333,7 @@ void main() {
         ),
       ]);
 
-      // One complete file per model, written once for both sides.
+      // One file per model.
       final List<File> files = cache.listSync().whereType<File>().toList();
       expect(files, hasLength(2));
 
