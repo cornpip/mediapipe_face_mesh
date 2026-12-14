@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -305,6 +306,49 @@ void main() {
       '${(oldClock.elapsedMicroseconds / runs / 1000).toStringAsFixed(3)} ms/frame)',
     );
   });
+
+  test('a worker and this isolate cache the same models at once', () async {
+    // Start from an empty cache, so both sides need the files written.
+    final Directory cache = Directory(
+      '${Directory.systemTemp.path}/mediapipe_face_mesh_cache',
+    );
+    if (cache.existsSync()) {
+      cache.deleteSync(recursive: true);
+    }
+
+    FaceMeshIsolatePipeline? worker;
+    FaceDetectorProcessor? detector;
+    FaceMeshProcessor? mesh;
+    try {
+      await Future.wait<void>([
+        FaceMeshIsolatePipeline.spawn(
+          _createPipeline,
+          null,
+        ).then((FaceMeshIsolatePipeline value) => worker = value),
+        FaceDetectorProcessor.create().then(
+          (FaceDetectorProcessor value) => detector = value,
+        ),
+        FaceMeshProcessor.create().then(
+          (FaceMeshProcessor value) => mesh = value,
+        ),
+      ]);
+
+      // One complete file per model, written once for both sides.
+      final List<File> files = cache.listSync().whereType<File>().toList();
+      expect(files, hasLength(2));
+
+      final FaceMeshInferenceResult fromWorker = await worker!.process(
+        portrait,
+      );
+      expect(fromWorker.meshResult?.landmarks, hasLength(478));
+      expect(detector!.process(portrait).primaryDetection, isNotNull);
+      expect(mesh!.process(portrait, roi: faceRoi).landmarks, hasLength(478));
+    } finally {
+      await worker?.close();
+      detector?.close();
+      mesh?.close();
+    }
+  });
 }
 
 /// Converts an RGBA frame to NV21 (BT.601, chroma averaged per 2x2 block).
@@ -341,3 +385,10 @@ void expectLandmarksClose(FaceMeshResult actual, FaceMeshResult expected) {
     expect(actual.landmarks[i].y, closeTo(expected.landmarks[i].y, 0.01));
   }
 }
+
+/// Builds the default detector and mesh inside a pipeline worker.
+Future<FaceMeshInferencePipeline> _createPipeline(Object? _) async =>
+    FaceMeshInferencePipeline(
+      detector: await FaceDetectorProcessor.create(),
+      mesh: await FaceMeshProcessor.create(),
+    );

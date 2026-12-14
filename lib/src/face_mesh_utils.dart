@@ -16,25 +16,34 @@ Future<String> _materializeBlendshapesModel() async {
   return _materializeAsset(_defaultBlendshapesModelAsset);
 }
 
-/// Set by the worker isolate. `rootBundle` needs `ServicesBinding`, which
-/// only exists on the root isolate, so the worker asks the root isolate to
-/// load each asset and send the bytes back.
+/// Set in a FaceMeshIsolatePipeline worker. The worker cannot use
+/// `rootBundle`, so it asks the isolate that spawned it to cache each model
+/// and send back the path.
 SendPort? _assetRelayPort;
 
-Future<ByteData> _loadAsset(String key) async {
+/// Returns the path of the cache file for the bundled model asset [key].
+Future<String> _materializeAsset(String key) async {
   final SendPort? relay = _assetRelayPort;
   if (relay == null) {
-    return rootBundle.load(key);
+    return _cacheAsset(key);
   }
   final ReceivePort reply = ReceivePort();
   relay.send(_AssetRequest(key, reply.sendPort));
   final _AssetReply response = await reply.first as _AssetReply;
-  final String? error = response.error;
+  final Object? error = response.error;
   if (error != null) {
-    throw FaceMeshException(error);
+    Error.throwWithStackTrace(
+      error,
+      StackTrace.fromString(response.stackTrace ?? ''),
+    );
   }
-  return response.data!;
+  return response.path!;
 }
+
+Future<String> _cacheAsset(String key) => cacheModelFile(
+  key.substring(key.lastIndexOf('/') + 1),
+  () => rootBundle.load(key),
+);
 
 class _AssetRequest {
   const _AssetRequest(this.key, this.reply);
@@ -44,45 +53,11 @@ class _AssetRequest {
 }
 
 class _AssetReply {
-  const _AssetReply({this.data, this.error});
+  const _AssetReply({this.path, this.error, this.stackTrace});
 
-  final ByteData? data;
-  final String? error;
-}
-
-Future<String> _materializeAsset(String key) async {
-  final ByteData data = await _loadAsset(key);
-  final Directory cacheDir = Directory(
-    '${Directory.systemTemp.path}/mediapipe_face_mesh_cache',
-  );
-  if (!await cacheDir.exists()) {
-    await cacheDir.create(recursive: true);
-  }
-  final String sanitizedName = _sanitizeCacheFilename(key);
-  final File file = File('${cacheDir.path}/$sanitizedName');
-  final List<int> bytes = data.buffer.asUint8List(
-    data.offsetInBytes,
-    data.lengthInBytes,
-  );
-  if (!await file.exists() || await file.length() != bytes.length) {
-    await file.writeAsBytes(bytes, flush: true);
-  }
-  return file.path;
-}
-
-String _sanitizeCacheFilename(String value) {
-  final StringBuffer buffer = StringBuffer();
-  for (final int codeUnit in value.codeUnits) {
-    final bool isDigit = codeUnit >= 48 && codeUnit <= 57;
-    final bool isUpper = codeUnit >= 65 && codeUnit <= 90;
-    final bool isLower = codeUnit >= 97 && codeUnit <= 122;
-    final bool isAllowedSymbol =
-        codeUnit == 46 || codeUnit == 95 || codeUnit == 45;
-    buffer.writeCharCode(
-      (isDigit || isUpper || isLower || isAllowedSymbol) ? codeUnit : 95,
-    );
-  }
-  return buffer.toString();
+  final String? path;
+  final Object? error;
+  final String? stackTrace;
 }
 
 NormalizedRect _normalizedRectFromBox(
