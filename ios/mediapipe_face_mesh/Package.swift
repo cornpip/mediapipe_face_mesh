@@ -24,6 +24,10 @@ let package = Package(
             resources: [
                 .process("PrivacyInfo.xcprivacy")
             ],
+            cxxSettings: [
+                // All build types. The defaults are -O0 for debug and -Os for release.
+                .unsafeFlags(["-O3"])
+            ],
             linkerSettings: [
                 .linkedFramework("CoreFoundation"),
                 .linkedFramework("Foundation")

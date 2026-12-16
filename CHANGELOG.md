@@ -16,6 +16,8 @@
   - cache files of earlier versions are no longer used and can be deleted
 - add a privacy manifest on iOS and macOS. It declares file timestamp API
   use with reasons `C617.1` and `3B52.1`
+- compile the native code with `-O3` in every build type on iOS and macOS.
+  Debug builds used `-O0` and took about twice as long per frame
 
 ## 3.5.0
 
