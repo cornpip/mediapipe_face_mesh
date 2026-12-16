@@ -21,6 +21,9 @@ let package = Package(
                 .product(name: "FlutterFramework", package: "FlutterFramework"),
                 "TensorFlowLiteC",
             ],
+            resources: [
+                .process("PrivacyInfo.xcprivacy")
+            ],
             linkerSettings: [
                 .linkedFramework("CoreFoundation"),
                 .linkedFramework("Foundation")

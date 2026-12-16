@@ -18,7 +18,12 @@ face detector, and TensorFlow Lite runtime binaries.
   # src/*.cc by relative path, since neither build system compiles files
   # outside the plugin directory. Only headers are listed from src/.
   s.source           = { :path => '.' }
-  s.source_files = 'mediapipe_face_mesh/Sources/mediapipe_face_mesh/**/*', '../src/*.h'
+  s.source_files = 'mediapipe_face_mesh/Sources/mediapipe_face_mesh/**/*.{h,mm}', '../src/*.h'
+  # The bundled TensorFlow Lite runtime calls stat and fstat. It is linked into
+  # the plugin framework, so the plugin's manifest declares them.
+  s.resource_bundles = {
+    'mediapipe_face_mesh_privacy' => ['mediapipe_face_mesh/Sources/mediapipe_face_mesh/PrivacyInfo.xcprivacy']
+  }
   s.dependency 'FlutterMacOS'
   # The arm64 slice of TensorFlowLiteC.xcframework has a minimum of macOS
   # 11.0 (the first release for Apple Silicon); the x86_64 slice has 10.15.
