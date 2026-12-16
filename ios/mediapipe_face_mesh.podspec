@@ -34,6 +34,8 @@ face detector, and TensorFlow Lite runtime binaries.
   # Flutter.framework does not contain a i386 slice.
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
+    # Debug builds default to -O0.
+    'GCC_OPTIMIZATION_LEVEL' => '3',
     'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386'
   }
   s.swift_version = '5.0'

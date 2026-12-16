@@ -30,7 +30,9 @@ face detector, and TensorFlow Lite runtime binaries.
   s.platform = :osx, '10.15'
 
   s.pod_target_xcconfig = {
-    'DEFINES_MODULE' => 'YES'
+    'DEFINES_MODULE' => 'YES',
+    # Debug builds default to -O0.
+    'GCC_OPTIMIZATION_LEVEL' => '3'
   }
   s.swift_version = '5.0'
 
