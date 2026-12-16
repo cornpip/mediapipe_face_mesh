@@ -31,7 +31,7 @@ face detector, and TensorFlow Lite runtime binaries.
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
-    # Debug builds default to -O0.
+    # All build types. The defaults are -O0 for debug and -Os for release.
     'GCC_OPTIMIZATION_LEVEL' => '3'
   }
   s.swift_version = '5.0'

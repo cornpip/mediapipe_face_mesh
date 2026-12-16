@@ -25,7 +25,7 @@ let package = Package(
                 .process("PrivacyInfo.xcprivacy")
             ],
             cxxSettings: [
-                // Debug builds default to -O0.
+                // All build types. The defaults are -O0 for debug and -Os for release.
                 .unsafeFlags(["-O3"])
             ],
             linkerSettings: [
