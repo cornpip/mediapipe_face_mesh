@@ -14,6 +14,8 @@
     `FaceMeshIsolatePipeline.spawn` as the original error, not as
     `FaceMeshException`
   - cache files of earlier versions are no longer used and can be deleted
+- add a privacy manifest on iOS and macOS. It declares file timestamp API
+  use with reasons `C617.1` and `3B52.1`
 
 ## 3.5.0
 
