@@ -1,4 +1,4 @@
-## 3.6.0-wip
+## 3.6.0
 
 - `TfliteInterpreter` is no longer experimental
   - it now throws `TfliteException` instead of `FaceMeshException`. Code
