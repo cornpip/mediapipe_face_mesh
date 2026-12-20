@@ -11,9 +11,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The lowest Flutter in pubspec.yaml, and the latest stable that
-        # pub.dev scores with.
-        flutter-version: ['3.44.0', '']
+        include:
+          # The lowest Flutter in pubspec.yaml. The example app needs a
+          # newer Flutter, so this job checks the package alone.
+          - flutter-version: '3.44.0'
+            pub-get-args: --no-example
+            analyze-paths: lib test
+          # The latest stable that pub.dev scores with. Also checks the
+          # example app.
+          - flutter-version: ''
     name: check (flutter ${{ matrix.flutter-version || 'stable' }})
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +28,8 @@ jobs:
           channel: stable
           flutter-version: ${{ matrix.flutter-version }}
           cache: true
-      - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter pub get ${{ matrix.pub-get-args }}
+      - run: flutter analyze ${{ matrix.analyze-paths }}
       - run: flutter test
 
   linux-arm64-runtime:
