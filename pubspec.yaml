@@ -1,6 +1,6 @@
 name: mediapipe_face_mesh
 description: "On-device MediaPipe face detection and 478-landmark face mesh in real time, with iris, multi-face tracking, blendshapes, head pose, and a 3D head mesh."
-version: 3.7.0-wip
+version: 3.7.0
 homepage: "https://github.com/cornpip/mediapipe_face_mesh.git"
 
 environment:

@@ -1,4 +1,4 @@
-## 3.7.0-wip
+## 3.7.0
 
 - add `FaceMeshGeometry.verticalFovDegrees` and `imageAspectRatio`
 - add `gnm_head.dart` (experimental): GNM, Google's 3D head model, as data
