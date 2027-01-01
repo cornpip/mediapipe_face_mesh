@@ -167,4 +167,16 @@ void main() {
     expect(roi.left + roi.side / 2, closeTo((left + right) / 2, 0.01));
     expect(roi.top + roi.side / 2, closeTo((top + bottom) / 2, 0.01));
   }, skip: skip);
+
+  test('the region of a face mesh is its box, larger and a little lower', () {
+    // A box 100 wide and 200 high, from (50, 100) to (150, 300).
+    final GnmRegion roi = gnmFaceMeshRegion(
+      Float32List.fromList(<double>[50, 100, 150, 300, 100, double.nan]),
+    )!;
+    expect(roi.side, closeTo(200 * 1.75 * 1.2, 1e-9));
+    expect(roi.left + roi.side / 2, closeTo(100, 1e-9));
+    expect(roi.top + roi.side / 2, closeTo(200 + 200 * 0.05, 1e-9));
+    expect(gnmFaceMeshRegion(Float32List(0)), isNull);
+    expect(gnmFaceMeshRegion(Float32List.fromList(<double>[5, 5])), isNull);
+  });
 }

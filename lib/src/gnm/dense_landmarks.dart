@@ -175,15 +175,32 @@ class GnmLandmarker {
   }
 
   /// The landmarks from one look at [roi] of [image], for a head whose
-  /// place is already known, as from a tracker. [detect] finds the place
-  /// itself and runs the model several times for it. This runs it once.
+  /// place is already known, as from the face mesh or a tracker. [detect]
+  /// finds the place itself and runs the model several times for it. This
+  /// runs it once, and once more for each of [refinements], each time on
+  /// the box of the landmarks it has just found.
   ///
   /// [roi] should hold the whole head with some room around it, as
   /// [GnmRegion.around] the head's landmarks does. Null when what the model
   /// finds there is not a face in the photo.
-  GnmLandmarks? detectIn(GnmImage image, GnmRegion roi) {
-    final GnmLandmarks prediction = _predict(image, roi);
-    return _Box.around(prediction.points, image) == null ? null : prediction;
+  GnmLandmarks? detectIn(GnmImage image, GnmRegion roi, {int refinements = 0}) {
+    GnmLandmarks prediction = _predict(image, roi);
+    _Box? box = _Box.around(prediction.points, image);
+    int passes = 1;
+    for (int step = 0; step < refinements && box != null; step++) {
+      prediction = _predict(image, box.roi);
+      box = _Box.around(prediction.points, image);
+      passes++;
+    }
+    if (box == null) {
+      return null;
+    }
+    return GnmLandmarks(
+      prediction.points,
+      prediction.sigmas,
+      prediction.cropSide,
+      passes,
+    );
   }
 
   GnmLandmarks _predict(GnmImage image, GnmRegion roi) {

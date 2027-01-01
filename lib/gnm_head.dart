@@ -43,4 +43,4 @@ export 'src/gnm/head_fit.dart'
 export 'src/gnm/head_scan.dart';
 export 'src/gnm/head_tongue.dart';
 export 'src/gnm/head_tracker.dart'
-    show GnmHeadPose, GnmHeadTracker, gnmHeadRegion;
+    show GnmHeadPose, GnmHeadTracker, gnmFaceMeshRegion, gnmHeadRegion;

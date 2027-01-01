@@ -12,8 +12,9 @@
   - `GnmHeadScan`, `GnmLandmarker` and `fitGnmHeadInBackground` make a
     person's head from five photos, with 17,821 vertices
   - `GnmHeadTracker` follows that head in the camera picture
-  - `GnmLandmarker.detectIn` runs the landmark model once on a known
-    region, and `gnmHeadRegion` gives that region for a tracked head
+  - `GnmLandmarker.detectIn` runs the landmark model on a known region.
+    `gnmFaceMeshRegion` gives that region from the face mesh points and
+    `gnmHeadRegion` gives it for a tracked head
   - `fitGnmTongue` estimates the tongue from GNM's landmarks
   - `gnmLandmarkVertices` maps the 729 landmarks to head vertices
   - `gnmExpressionWeights`, `gnmExpressionNames` and

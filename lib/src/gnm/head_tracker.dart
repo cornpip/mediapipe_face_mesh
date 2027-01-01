@@ -413,6 +413,45 @@ Float64List _rodrigues(double x, double y, double z) {
   ]);
 }
 
+/// The square of a picture that holds the head whose face mesh points are
+/// [mesh], x, y in pixels. It is what [GnmLandmarker.detectIn] takes, so
+/// that a face the face mesh has already found is not searched for again by
+/// [GnmLandmarker.detect].
+///
+/// The face mesh covers the face and GNM's landmarks the whole head, so the
+/// square is the box of the mesh points made larger and moved down a
+/// little. It is less exact than [gnmHeadRegion]. One of
+/// [GnmLandmarker.detectIn]'s `refinements` makes up for that. Null when
+/// [mesh] holds no point.
+@experimental
+GnmRegion? gnmFaceMeshRegion(Float32List mesh) {
+  double left = double.infinity, top = double.infinity;
+  double right = double.negativeInfinity, bottom = double.negativeInfinity;
+  for (int i = 0; i + 1 < mesh.length; i += 2) {
+    final double x = mesh[i], y = mesh[i + 1];
+    if (!x.isFinite || !y.isFinite) {
+      continue;
+    }
+    left = math.min(left, x);
+    right = math.max(right, x);
+    top = math.min(top, y);
+    bottom = math.max(bottom, y);
+  }
+  final double size = math.max(right - left, bottom - top);
+  if (!size.isFinite || !(size > 0)) {
+    return null;
+  }
+  final double half = size * _headPerFaceMesh / 2;
+  final double x = (left + right) / 2;
+  final double y = (top + bottom) / 2 + size * _headBelowFaceMesh;
+  return GnmRegion.around(x - half, y - half, x + half, y + half);
+}
+
+/// The box of GNM's landmarks against the box of the face mesh points: how
+/// many times its size, and how far below its middle, in that size.
+const double _headPerFaceMesh = 1.75;
+const double _headBelowFaceMesh = 0.05;
+
 /// The square of a [width] by [height] picture that holds [head] at [pose],
 /// with the room around it the landmark model wants. It is what
 /// [GnmLandmarker.detectIn] takes, so that a head a tracker has already
