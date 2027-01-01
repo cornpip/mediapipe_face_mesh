@@ -138,16 +138,37 @@ class HeadScanController extends ChangeNotifier {
     }
     final GnmHeadScan? current = scan;
     if (current != null && !current.isDone) {
-      _scanFrame(current, frame, rotationDegrees, geometry);
+      _scanFrame(current, frame, rotationDegrees, mesh, geometry);
       return;
     }
     _track(frame, rotationDegrees, mesh, geometry);
+  }
+
+  /// The face mesh points as x, y in pixels of the upright picture.
+  Float32List _meshPixels(FaceMeshResult result, int width, int height) {
+    final Float32List mesh = Float32List(result.landmarks.length * 2);
+    for (int i = 0; i < result.landmarks.length; i++) {
+      mesh[i * 2] = result.landmarks[i].x * width;
+      mesh[i * 2 + 1] = result.landmarks[i].y * height;
+    }
+    return mesh;
+  }
+
+  /// GNM's landmarks where the face mesh says the face is, and by the
+  /// model's own search when that finds nothing.
+  GnmLandmarks? _landmarks(GnmImage picture, Float32List mesh) {
+    final GnmRegion? region = gnmFaceMeshRegion(mesh);
+    final GnmLandmarks? found = region == null
+        ? null
+        : _landmarker!.detectIn(picture, region, refinements: 1);
+    return found ?? _landmarker!.detect(picture);
   }
 
   void _scanFrame(
     GnmHeadScan scan,
     FaceMeshFrame frame,
     int rotationDegrees,
+    FaceMeshResult mesh,
     FaceMeshGeometry geometry,
   ) {
     final bool wasInPose = scan.inPose;
@@ -162,10 +183,13 @@ class HeadScanController extends ChangeNotifier {
       }
       return;
     }
-    // The photo for this step. Finding GNM's landmarks in it takes a few
-    // hundred milliseconds, during which the preview stands still.
+    // The photo for this step. Finding GNM's landmarks in it takes a
+    // moment, during which the preview stands still.
     final GnmImage picture = gnmUprightImage(frame, rotationDegrees);
-    final GnmLandmarks? dense = _landmarker!.detect(picture);
+    final GnmLandmarks? dense = _landmarks(
+      picture,
+      _meshPixels(mesh, picture.width, picture.height),
+    );
     if (dense == null) {
       change(() {
         this.scan = GnmHeadScan();
@@ -232,11 +256,7 @@ class HeadScanController extends ChangeNotifier {
       return;
     }
     final (int width, int height) = gnmUprightSize(frame, rotationDegrees);
-    final Float32List mesh = Float32List(result.landmarks.length * 2);
-    for (int i = 0; i < result.landmarks.length; i++) {
-      mesh[i * 2] = result.landmarks[i].x * width;
-      mesh[i * 2 + 1] = result.landmarks[i].y * height;
-    }
+    final Float32List mesh = _meshPixels(result, width, height);
     if (!tracker.isCalibrated) {
       // Once per head, on a frame that looks at the camera: GNM's own
       // landmarks say where the head is, and the tracker learns from that
@@ -248,8 +268,9 @@ class HeadScanController extends ChangeNotifier {
         return;
       }
       _nextCalibration = now + 2;
-      final GnmLandmarks? dense = _landmarker!.detect(
+      final GnmLandmarks? dense = _landmarks(
         gnmUprightImage(frame, rotationDegrees),
+        mesh,
       );
       if (dense == null ||
           !tracker.calibrate(dense, mesh, width: width, height: height)) {
