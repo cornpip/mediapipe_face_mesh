@@ -7,7 +7,7 @@ the package. The only dependency is `ffi`.
 It also gives a 3D head from Google's GNM as data, with teeth, tongue and
 eyeballs, in the space of the face mesh.
 
-<img src="./readme_img/1b.png" alt="face mesh preview" width="300"/> <img src="./readme_img/1a.png" alt="multi-face preview" width="300"/>
+<img src="./screenshots/example_phone.webp" alt="the example in a phone-sized window, showing the face mesh" width="240"/> <img src="./screenshots/example_desktop.webp" alt="the example in a desktop window, showing head pose and face distances" width="560"/>
 
 ## Supported Platforms
 

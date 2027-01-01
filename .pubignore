@@ -47,8 +47,7 @@ example/build/
 # .gitignore must be repeated here or it ships to pub.dev.
 temp_doc/
 
-# Not needed in the published package (pub.dev loads README images from GitHub)
-readme_img/
+# Not needed in the published package
 AGENTS.md
 CLAUDE.md
 CONTRIBUTING.md
