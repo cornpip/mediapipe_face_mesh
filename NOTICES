@@ -32,6 +32,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
 TensorFlow Lite
 MediaPipe
+GNM
 
 The mediapipe_face_mesh package bundles the Apache-2.0 components below.
 
@@ -52,7 +53,14 @@ attention mesh, FaceMesh-V2 landmark, iris, and blendshapes models, the face
 geometry data in src/mediapipe_face_geometry_data.h, and the CPU kernels for
 the custom operators listed above.
 
-Both are licensed under the Apache License, Version 2.0:
+GNM, Copyright 2026 Google LLC. The average head in
+lib/src/gnm/average_head_data.dart is derived from the template head of GNM
+v4. It was moved into MediaPipe's canonical face space, its skin cut below
+the chin and reduced to about 3,700 vertices. Its eyeballs, teeth, tongue
+and inner skin are included whole. It holds GNM's texture
+coordinates and the shifts of its OpenXR expressions in another layout.
+
+All three are licensed under the Apache License, Version 2.0:
 
                                  Apache License
                            Version 2.0, January 2004

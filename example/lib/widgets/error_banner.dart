@@ -14,10 +14,10 @@ class ErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.only(left: 14, right: 4),
       decoration: BoxDecoration(
-        color: Colors.red.withValues(alpha: 0.06),
+        color: Colors.redAccent.withValues(alpha: 0.12),
         border: Border.all(color: Colors.redAccent),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -28,7 +28,10 @@ class ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 13, color: Colors.black87),
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
             ),

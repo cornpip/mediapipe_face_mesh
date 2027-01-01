@@ -1,3 +1,29 @@
+## 3.7.0
+
+- add `FaceMeshGeometry.verticalFovDegrees` and `imageAspectRatio`
+- add `gnm_head.dart` (experimental): GNM, Google's 3D head model, as data
+  in the space of the face mesh
+  - `GnmHeadRig.average` is the average head, built in, one `GnmHeadPart`
+    at a time: skin, inner skin, eyeballs, teeth and tongue
+  - `GnmHeadRig.shape` moves the head by a `FaceBlendshapes`, with GNM's
+    68 expressions and the gaze of the eyeballs
+  - `GnmMesh` has GNM's texture coordinates. `GnmHeadView` projects the
+    head into the picture
+  - `GnmHeadScan`, `GnmLandmarker` and `fitGnmHeadInBackground` make a
+    person's head from five photos, with 17,821 vertices
+  - `GnmHeadTracker` follows that head in the camera picture
+  - `GnmLandmarker.detectIn` runs the landmark model on a known region.
+    `gnmFaceMeshRegion` gives that region from the face mesh points and
+    `gnmHeadRegion` gives it for a tracked head
+  - `fitGnmTongue` estimates the tongue from GNM's landmarks
+  - `gnmLandmarkVertices` maps the 729 landmarks to head vertices
+  - `gnmExpressionWeights`, `gnmExpressionNames` and
+    `gnmExpressionSources` map the 52 blendshapes to the 68 expressions
+  - the two files a person's head needs, 56 MB in all, are not in the
+    package. `GnmHeadFiles.download` fetches them from the `gnm-data-v5`
+    release of this repository and caches them
+- example: redesign the app and add a 3D Head demo
+
 ## 3.6.0
 
 - `TfliteInterpreter` is no longer experimental

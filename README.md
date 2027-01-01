@@ -4,7 +4,10 @@ Face detection and a 478-landmark face mesh pipeline, on device, in a few
 milliseconds per frame. Models and the TensorFlow Lite runtime ship inside
 the package. The only dependency is `ffi`.
 
-<img src="./readme_img/1b.png" alt="face mesh preview" width="300"/> <img src="./readme_img/1a.png" alt="multi-face preview" width="300"/>
+It also gives a 3D head from Google's GNM as data, with teeth, tongue and
+eyeballs, in the space of the face mesh.
+
+<img src="./screenshots/example_phone.webp" alt="the example in a phone-sized window, showing the face mesh" width="240"/> <img src="./screenshots/example_desktop.webp" alt="the example in a desktop window, showing head pose and face distances" width="560"/>
 
 ## Supported Platforms
 
@@ -369,10 +372,104 @@ the pipeline result as is.
 - `FaceDetectionPainter` (`face_detection_painter.dart`): detector boxes
   and the ROI the mesh ran on, with an optional label per face.
 
+### 3D Head
+
+`gnm_head.dart` gives GNM, Google's 3D head model, as data: a head with
+eyeballs, teeth and tongue, texture coordinates and 68 expressions, in
+canonical face space (centimeters, the face looking along +z, y up). The
+package does not draw it.
+
+The average head is built in and needs no download:
+
+```dart
+import 'package:mediapipe_face_mesh/gnm_head.dart';
+import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart';
+
+final GnmHeadRig rig = GnmHeadRig.average(); // the skin, or pass `part`
+final GnmMesh mesh = rig.neutral; // positions, triangles, triangleUvs
+final Float32List moved = Float32List(mesh.positions.length);
+
+// Each frame, with `blendshapes` from FaceBlendshapesProcessor:
+final FaceMeshGeometry geometry = meshResult.estimateGeometry();
+rig.shape(blendshapes, into: moved); // the face as it is now
+final Float32List inPicture =
+    GnmHeadView.fromGeometry(geometry).project(moved);
+```
+
+`inPicture` holds x and y from 0 to 1 and the distance from the camera in
+centimeters for each vertex.
+
+A head of the person in front of the camera is made from five photos. It
+needs two files, 56 MB in all, that are downloaded once. The files are not
+in the package. The app needs network access to fetch them. An app that
+serves the files itself passes `sources: GnmHeadSources.under(address)`.
+
+```dart
+final GnmHeadFiles files = await GnmHeadFiles.download();
+final GnmLandmarker landmarker =
+    GnmLandmarker.fromFile(files.landmarkModelPath);
+
+// For each of GnmHeadScan.steps, on a frame GnmHeadScan.offer accepts:
+final GnmImage photo = gnmUprightImage(frame, rotationDegrees);
+
+// The points of that frame's FaceMeshResult, as x, y in pixels.
+final Float32List mesh = Float32List(meshResult.landmarks.length * 2);
+for (int i = 0; i < meshResult.landmarks.length; i++) {
+  mesh[i * 2] = meshResult.landmarks[i].x * photo.width;
+  mesh[i * 2 + 1] = meshResult.landmarks[i].y * photo.height;
+}
+final GnmLandmarks found = landmarker.detectIn(
+  photo,
+  gnmFaceMeshRegion(mesh)!,
+  refinements: 1,
+)!;
+photos.add(
+  GnmPhotoLandmarks(found.points, found.pixelSigmas, photo.width, photo.height),
+);
+
+final ByteData fitData = await files.readFitData();
+final GnmHead head = await fitGnmHeadInBackground(fitData, photos);
+final GnmHeadExpressions expressions = GnmHeadExpressions.parse(fitData);
+final GnmHeadRig rig = GnmHeadRig(head, expressions: expressions);
+```
+
+`detectIn` runs the landmark model where the face mesh has found the face.
+The face mesh must run without `mirrorHorizontal` for this, since the
+photo is not mirrored. `detect` finds the face itself, for a picture with
+no face mesh result, and takes several runs of the model.
+
+The rig is GNM's whole head, 17,821 vertices and 35,324 triangles. Pass
+`parts` for some of it.
+
+`GnmHeadTracker` follows the head from the face mesh points, after
+`calibrate` has seen GNM's landmarks of one frame. `GnmHeadView.fromPose`
+is its view. Tracking does not run the landmark model.
+
+The blendshapes have nothing for the tongue. GNM's landmarks do. For a
+tracked head, `gnmHeadRegion` gives the region and one run is enough:
+
+```dart
+final GnmLandmarks? found = landmarker.detectIn(
+  gnmUprightImage(frame, rotationDegrees),
+  gnmHeadRegion(head, pose, width: width, height: height),
+);
+final GnmTongueFit? tongue = found == null
+    ? null
+    : fitGnmTongue(head, expressions, found, width: width, height: height);
+
+final Float64List weights = gnmExpressionWeights(blendshapes);
+tongue?.writeInto(weights);
+rig.shapeBy(weights, into: moved); // leftEye and rightEye turn the eyes
+```
+
+The example's 3D Head demo scans a head, tracks it and draws it on a
+canvas.
+
 ## Example app
 
 A demo app lives in the `example/` directory at the root of this
-repository.
+repository. It has one demo per feature: Mesh, Expressions, Measure and
+3D Head. The 3D Head demo can scan the person's head.
 
 ## License
 

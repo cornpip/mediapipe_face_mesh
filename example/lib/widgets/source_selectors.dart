@@ -22,7 +22,7 @@ class SourceSelectors extends StatelessWidget {
       children: [
         for (final FrameSourceTagFilter filter in frameSource.tagFilters)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Wrap(
@@ -40,7 +40,7 @@ class SourceSelectors extends StatelessWidget {
           ),
         for (final FrameSourceSelector selector in frameSource.selectors)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: LabeledDropdown<int>(
               label: selector.label,
               value: selector.selectedIndex >= 0

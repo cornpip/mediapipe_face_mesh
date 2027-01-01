@@ -204,6 +204,39 @@ code in `src/*.cc` is written for this package against MediaPipe's documented
 graph and calculator behavior, with small constant tables mirroring MediaPipe's
 landmark index sets so the outputs match.
 
+## GNM
+
+Copyright 2026 Google LLC.
+Licensed under the Apache License, Version 2.0.
+Upstream: https://github.com/google/gnm
+
+### Derived data
+
+The average head in `lib/src/gnm/average_head_data.dart` is derived from
+the template head of GNM v4. `tool/make_gnm_average_head.py` moves it into
+MediaPipe's canonical face space, cuts its skin below the chin and merges
+the skin's vertices to about 3,700. The eyeballs, teeth, tongue and inner skin are kept
+whole, with GNM's texture coordinates and the shifts of its OpenXR
+expressions in another layout. It is not GNM's mesh as published.
+
+### Code
+
+`lib/src/gnm/` is this package's own code. Its landmark detection loop
+follows the method of GNM's `IterativeDetector`.
+
+### Files that are not bundled
+
+`gnm_head.dart` downloads two files at run time from an address the app
+gives. Neither is in the package.
+
+| File | Contents |
+| --- | --- |
+| `glr_edge_xxs.tflite` | GNM v4's small landmark model, as published at https://huggingface.co/google/gnm-v4 |
+| `gnm_fit.bin` | Parts of the GNM v4 head model in another layout: the template, the identity and expression bases at the landmark vertices, the identity basis of every vertex in 8 bits, the joints, the triangles with their texture coordinates, which part of the head each vertex is and the OpenXR expressions of its OpenXR variant. Made by `tool/make_gnm_head_data.py`. Not GNM's file as published |
+
+An app that hosts or ships these files distributes Apache-2.0 material and
+has to carry this notice and a copy of the license with them.
+
 ## Trademarks
 
 "MediaPipe" and "TensorFlow" are trademarks of Google LLC. This project is not
