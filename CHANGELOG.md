@@ -1,3 +1,7 @@
+## 3.7.0-wip
+
+- add `FaceMeshGeometry.verticalFovDegrees` and `imageAspectRatio`
+
 ## 3.6.0
 
 - `TfliteInterpreter` is no longer experimental

@@ -112,6 +112,8 @@ class FaceMeshGeometry {
     required this.metricLandmarks,
     required this.poseTransformMatrix,
     required this.headPose,
+    required this.verticalFovDegrees,
+    required this.imageAspectRatio,
   });
 
   /// Landmarks in estimated centimeter coordinates.
@@ -123,6 +125,12 @@ class FaceMeshGeometry {
 
   /// Estimated 3D head pose angles.
   final FaceMeshHeadPose headPose;
+
+  /// Field of view of the virtual camera this geometry was estimated with.
+  final double verticalFovDegrees;
+
+  /// Width over height of the picture this geometry was estimated from.
+  final double imageAspectRatio;
 
   /// Returns the 3D estimated centimeter distance between two landmarks.
   double distanceCm(int landmarkA, int landmarkB) {
@@ -251,6 +259,8 @@ extension FaceMeshResultGeometry on FaceMeshResult {
           pitchDegrees: nativeResult.pitch_degrees,
           rollDegrees: nativeResult.roll_degrees,
         ),
+        verticalFovDegrees: verticalFovDegrees,
+        imageAspectRatio: imageWidth / imageHeight,
       );
     } catch (e) {
       if (e is FaceMeshException) rethrow;
