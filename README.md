@@ -4,6 +4,9 @@ Face detection and a 478-landmark face mesh pipeline, on device, in a few
 milliseconds per frame. Models and the TensorFlow Lite runtime ship inside
 the package. The only dependency is `ffi`.
 
+It also gives a 3D head from Google's GNM as data, with teeth, tongue and
+eyeballs, in the space of the face mesh.
+
 <img src="./readme_img/1b.png" alt="face mesh preview" width="300"/> <img src="./readme_img/1a.png" alt="multi-face preview" width="300"/>
 
 ## Supported Platforms
@@ -368,6 +371,108 @@ the pipeline result as is.
 - `FaceMeshPainter` (`face_mesh_painter.dart`): landmarks, mesh edges, iris.
 - `FaceDetectionPainter` (`face_detection_painter.dart`): detector boxes
   and the ROI the mesh ran on, with an optional label per face.
+
+### 3D Head
+
+`gnm_head.dart` gives GNM, Google's 3D head model, as data: a head with
+eyeballs, teeth and tongue, texture coordinates and 68 expressions, in
+canonical face space (centimeters, the face looking along +z, y up). The
+package does not draw it. This library is experimental and its API may
+change in a minor release.
+
+The average head is built in and needs no download:
+
+```dart
+import 'package:mediapipe_face_mesh/gnm_head.dart';
+import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart';
+
+final GnmHeadRig rig = GnmHeadRig.average(); // The skin. Other parts by name.
+final GnmMesh mesh = rig.neutral; // positions, triangles, triangleUvs
+final Float32List moved = Float32List(mesh.positions.length);
+
+// Each frame, with `blendshapes` from FaceBlendshapesProcessor:
+final FaceMeshGeometry geometry = meshResult.estimateGeometry();
+rig.shape(blendshapes, into: moved); // the face as it is now
+final Float32List inPicture =
+    GnmHeadView.fromGeometry(geometry).project(moved);
+```
+
+`inPicture` holds x and y from 0 to 1 and the distance from the camera in
+centimeters for each vertex.
+
+A head of the person in front of the camera is made from five photos. It
+needs two files, 56 MB in all, that are downloaded once. The files are not
+in the package. They are kept in the `gnm-data-v5` release of this repository on
+GitHub, which is not changed once published. `glr_edge_xxs.tflite` is GNM's
+published landmark model and `gnm_fit.bin` is made by
+`tool/make_gnm_head_data.py`. The app needs network access to fetch them.
+An app that serves the files itself passes
+`sources: GnmHeadSources.under(address)`.
+
+```dart
+final GnmHeadFiles files = await GnmHeadFiles.download();
+final GnmLandmarker landmarker =
+    GnmLandmarker.fromFile(files.landmarkModelPath);
+
+// For each of GnmHeadScan.steps, on a frame GnmHeadScan.offer accepts:
+final GnmImage photo = gnmUprightImage(frame, rotationDegrees);
+final GnmLandmarks found = landmarker.detect(photo)!;
+photos.add(
+  GnmPhotoLandmarks(found.points, found.pixelSigmas, photo.width, photo.height),
+);
+
+final ByteData fitData = await files.readFitData();
+final GnmHead head = await fitGnmHeadInBackground(fitData, photos);
+final GnmHeadExpressions expressions = GnmHeadExpressions.parse(fitData);
+final GnmHeadRig rig = GnmHeadRig(head, expressions: expressions);
+```
+
+That rig is GNM's whole head, 17,821 vertices and 35,324 triangles. Pass
+`parts` for some of it. `GnmHeadTracker` finds the head in each frame from
+the face mesh points, after `calibrate` has seen one frame with GNM's
+landmarks, and `GnmHeadView.fromPose` is its view.
+
+The blendshapes have nothing for the tongue. GNM's landmarks do:
+
+```dart
+final GnmLandmarks? found = landmarker.detectIn(
+  gnmUprightImage(frame, rotationDegrees),
+  gnmHeadRegion(head, pose, width: width, height: height),
+);
+final GnmTongueFit? tongue = found == null
+    ? null
+    : fitGnmTongue(head, expressions, found, width: width, height: height);
+
+final Float64List weights = gnmExpressionWeights(blendshapes);
+tongue?.writeInto(weights);
+rig.shapeBy(weights, into: moved); // leftEye and rightEye turn the eyes
+```
+
+`detectIn` runs the landmark model once where the tracker says the head
+is. `detect` searches the picture and runs it several times. Either is
+far slower than the rest, so run it on the frames that need it.
+
+What is estimated:
+
+- The fit is this package's own, lighter than GNM's fitter. Its test
+  compares it with a Python version of the same method, and the tracker's
+  with a known pose. Both need the fit data and are skipped without it.
+- Expressions: MediaPipe's 52 blendshapes and GNM's 68 expressions are
+  different sets, matched by hand in `gnmExpressionSources`.
+- Gaze: `GnmEyeGaze.of` takes a blendshape score of 1 as 30 degrees
+  sideways and 25 up or down, which are round figures.
+- Tongue: the test of `fitGnmTongue` uses landmarks made from the head
+  itself. It has not been tested on photos, so its accuracy on a real
+  tongue is not known.
+- The built-in average head is smaller than GNM's. See
+  `GnmHeadRig.average`.
+
+Shaping and projecting the whole head takes well under a millisecond.
+The landmark model is the slow part, about 80 ms a run on a Galaxy S23+
+in a debug build.
+
+The example's 3D Head demo scans a head, tracks it and draws it on a
+canvas.
 
 ## Example app
 
