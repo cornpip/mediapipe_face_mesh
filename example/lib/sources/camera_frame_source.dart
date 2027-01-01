@@ -52,19 +52,47 @@ class CameraFrameSource extends DemoFrameSource {
   @override
   bool get isReady => _controller?.value.isInitialized == true;
 
+  /// Whether the device is held on its side. The preview and its box then
+  /// are wider than tall. A phone stays upright (the app asks for portrait),
+  /// but a tablet does not have to follow that.
+  bool get _isLandscape {
+    final DeviceOrientation? orientation =
+        _controller?.value.isInitialized == true
+        ? _controller!.value.deviceOrientation
+        : null;
+    return orientation == DeviceOrientation.landscapeLeft ||
+        orientation == DeviceOrientation.landscapeRight;
+  }
+
   @override
   double get nativeAspectRatio {
     final Size? previewSize = _controller?.value.isInitialized == true
         ? _controller!.value.previewSize
         : null;
-    // Native sensor ratio (landscape sensor → height/width < 1 upright).
-    return (previewSize != null && previewSize.width != 0)
-        ? previewSize.height / previewSize.width
-        : 3 / 4;
+    if (previewSize == null || previewSize.width == 0) {
+      return displayAspectRatio;
+    }
+    // The sensor's picture is wider than tall. Upright on a device held
+    // upright, it is the other way round.
+    return _isLandscape
+        ? previewSize.width / previewSize.height
+        : previewSize.height / previewSize.width;
   }
 
   @override
-  double get displayAspectRatio => 3 / 4;
+  double get displayAspectRatio => _isLandscape ? 4 / 3 : 3 / 4;
+
+  DeviceOrientation? _shownOrientation;
+
+  /// Tells the page when the device is turned, so the preview box turns
+  /// with the picture.
+  void _onControllerChanged() {
+    final DeviceOrientation? orientation = _controller?.value.deviceOrientation;
+    if (orientation != _shownOrientation) {
+      _shownOrientation = orientation;
+      notifyListeners();
+    }
+  }
 
   @override
   int? get rotationCompensationDegrees {
@@ -135,6 +163,8 @@ class CameraFrameSource extends DemoFrameSource {
 
     try {
       await controller.initialize();
+      _shownOrientation = controller.value.deviceOrientation;
+      controller.addListener(_onControllerChanged);
       await ensureFrames();
       notifyListeners();
       return true;

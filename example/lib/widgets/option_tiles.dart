@@ -1,14 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
-const TextStyle _labelStyle = TextStyle(
+TextStyle _labelStyleOf(BuildContext context) => TextStyle(
   fontSize: 13,
   fontWeight: FontWeight.w600,
-  color: Colors.black87,
+  color: Theme.of(context).colorScheme.onSurface,
 );
 
-BoxDecoration _tileDecoration() => BoxDecoration(
-  color: Colors.black.withValues(alpha: 0.035),
-  border: Border.all(color: Colors.black12),
+Color _fillOf(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05);
+
+Color _lineOf(BuildContext context) =>
+    Theme.of(context).colorScheme.outlineVariant;
+
+BoxDecoration _tileDecoration(BuildContext context) => BoxDecoration(
+  color: _fillOf(context),
+  border: Border.all(color: _lineOf(context)),
   borderRadius: BorderRadius.circular(12),
 );
 
@@ -28,21 +34,21 @@ class OptionsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final RoundedRectangleBorder shape = RoundedRectangleBorder(
-      side: const BorderSide(color: Colors.black12),
+      side: BorderSide(color: _lineOf(context)),
       borderRadius: BorderRadius.circular(12),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: ExpansionTile(
         initiallyExpanded: initiallyExpanded,
         shape: shape,
         collapsedShape: shape,
-        backgroundColor: Colors.black.withValues(alpha: 0.035),
-        collapsedBackgroundColor: Colors.black.withValues(alpha: 0.035),
+        backgroundColor: _fillOf(context),
+        collapsedBackgroundColor: _fillOf(context),
         tilePadding: const EdgeInsets.symmetric(horizontal: 14),
         // Top room for the floating label of a first dropdown.
         childrenPadding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-        title: Text(title, style: _labelStyle),
+        title: Text(title, style: _labelStyleOf(context)),
         children: children,
       ),
     );
@@ -65,14 +71,14 @@ class SwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: _tileDecoration(),
+      decoration: _tileDecoration(context),
       padding: const EdgeInsets.only(left: 14),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: _labelStyle,
+              style: _labelStyleOf(context),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -109,20 +115,20 @@ class RotationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: _tileDecoration(),
+      decoration: _tileDecoration(context),
       padding: const EdgeInsets.only(left: 14, right: 4),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: _labelStyle,
+              style: _labelStyleOf(context),
               overflow: TextOverflow.ellipsis,
             ),
           ),
           Text(
             '$degrees°',
-            style: const TextStyle(fontSize: 13, color: Colors.black87),
+            style: _labelStyleOf(context).copyWith(fontWeight: FontWeight.w400),
           ),
           IconButton(
             icon: const Icon(Icons.rotate_right, size: 20),
@@ -166,22 +172,25 @@ class LabeledDropdown<T> extends StatelessWidget {
       isDense: true,
       isExpanded: isExpanded,
       borderRadius: BorderRadius.circular(12),
-      style: _labelStyle,
+      style: _labelStyleOf(context),
       icon: const Icon(Icons.expand_more_rounded, size: 20),
       decoration: InputDecoration(
         labelText: label,
         isDense: true,
         filled: true,
-        fillColor: Colors.black.withValues(alpha: 0.035),
+        fillColor: _fillOf(context),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,
         ),
-        labelStyle: const TextStyle(fontSize: 12, color: Colors.black54),
+        labelStyle: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         floatingLabelStyle: const TextStyle(fontSize: 12.5),
-        border: border(Colors.black12),
-        enabledBorder: border(Colors.black12),
-        focusedBorder: border(Colors.black38, 1.4),
+        border: border(_lineOf(context)),
+        enabledBorder: border(_lineOf(context)),
+        focusedBorder: border(Theme.of(context).colorScheme.primary, 1.4),
       ),
       items: items,
       onChanged: onChanged,

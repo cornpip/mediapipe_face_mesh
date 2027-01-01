@@ -8,6 +8,9 @@
 # The following line activates a set of recommended lints for Flutter apps,
 # packages, and plugins designed to encourage good coding practices.
 analyzer:
+  errors:
+    # The 3D Head demo uses the package's experimental gnm_head.dart.
+    experimental_member_use: ignore
   exclude:
     - build/**
     - android/**

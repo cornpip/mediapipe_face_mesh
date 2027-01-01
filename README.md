@@ -477,7 +477,8 @@ canvas.
 ## Example app
 
 A demo app lives in the `example/` directory at the root of this
-repository.
+repository. It has one demo per feature: Mesh, Expressions, Measure and
+3D Head. The 3D Head demo can scan the person's head.
 
 ## License
 

@@ -21,6 +21,7 @@
   - the two files a person's head needs, 56 MB in all, are not in the
     package. `GnmHeadFiles.download` fetches them from the `gnm-data-v5`
     release of this repository and caches them
+- example: redesign the app and add a 3D Head demo
 
 ## 3.6.0
 

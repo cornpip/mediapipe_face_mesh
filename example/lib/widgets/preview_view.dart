@@ -23,7 +23,6 @@ class PreviewView extends StatelessWidget {
     required this.multiInference,
     required this.multiFaceLabels,
     required this.movementLabel,
-    required this.geometryText,
     required this.inferenceFps,
     required this.showMesh,
     required this.isMultiFace,
@@ -32,7 +31,21 @@ class PreviewView extends StatelessWidget {
     required this.mirror,
     required this.flipVertical,
     required this.onSwitchCamera,
+    this.overlay,
+    this.badge,
+    this.showBoxes = true,
   });
+
+  /// Shown in the top left corner of the preview, like the chips. Unlike
+  /// [overlay] it is not part of the picture, so it is never cropped.
+  final Widget? badge;
+
+  /// Whether the detection and tracking boxes are drawn.
+  final bool showBoxes;
+
+  /// Drawn over the camera picture in the same upright box as the mesh, so
+  /// a demo can add its own layer. It rotates and flips with the preview.
+  final Widget? overlay;
 
   final DemoFrameSource frameSource;
   final bool isCameraAvailable;
@@ -48,7 +61,6 @@ class PreviewView extends StatelessWidget {
 
   /// Label for the single-face ROI box.
   final String? movementLabel;
-  final String? geometryText;
   final double inferenceFps;
   final bool showMesh;
   final bool isMultiFace;
@@ -65,12 +77,26 @@ class PreviewView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Size screen = MediaQuery.of(context).size;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) =>
+          _build(context, constraints),
+    );
+  }
+
+  Widget _build(BuildContext context, BoxConstraints constraints) {
     final double displayAspectRatio = frameSource.displayAspectRatio;
-    // Cap by height too so wide desktop windows keep room for controls.
-    final double displayWidth = math.min(
-      screen.width * 0.9,
-      screen.height * 0.55 * displayAspectRatio,
+    // The largest box of the preview's shape that fits the room given, on a
+    // tall phone as on a wide desktop window.
+    final Size screen = MediaQuery.of(context).size;
+    final double maxWidth = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : screen.width;
+    final double maxHeight = constraints.hasBoundedHeight
+        ? constraints.maxHeight
+        : screen.height * 0.55;
+    final double displayWidth = math.max(
+      1,
+      math.min(maxWidth, maxHeight * displayAspectRatio),
     );
     // Inner SizedBox keeps the camera's native ratio so it renders correctly.
     final double nativeHeight = displayWidth / frameSource.nativeAspectRatio;
@@ -85,7 +111,8 @@ class PreviewView extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ClipRect(
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
               child: Transform.flip(
                 flipX: mirror,
                 flipY: flipVertical,
@@ -103,16 +130,37 @@ class PreviewView extends StatelessWidget {
                             frameSource.buildPreview()
                           else
                             Container(
-                              color: Colors.black12,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
                               alignment: Alignment.center,
-                              child: const Text(
-                                'Press Start Cam',
-                                style: TextStyle(color: Colors.black54),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.videocam_off_outlined,
+                                    size: 40,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Camera is off',
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           // Detector frames draw the detector's ROI,
                           // tracked frames the ROI the mesh used.
-                          if (isCameraAvailable && inference != null)
+                          if (isCameraAvailable &&
+                              showBoxes &&
+                              inference != null)
                             RepaintBoundary(
                               child: CustomPaint(
                                 painter: FaceDetectionPainter.fromInference(
@@ -124,7 +172,9 @@ class PreviewView extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          if (isCameraAvailable && multiInference != null)
+                          if (isCameraAvailable &&
+                              showBoxes &&
+                              multiInference != null)
                             RepaintBoundary(
                               child: CustomPaint(
                                 painter:
@@ -173,6 +223,10 @@ class PreviewView extends StatelessWidget {
                                 ),
                               ),
                             ),
+                          if (isCameraAvailable && overlay != null)
+                            RepaintBoundary(
+                              child: IgnorePointer(child: overlay),
+                            ),
                         ],
                       ),
                     ),
@@ -180,11 +234,11 @@ class PreviewView extends StatelessWidget {
                 ),
               ),
             ),
-            // Chips outside ClipRect so they're always visible.
+            // Chips outside the clip so they're always visible.
             if (isCameraAvailable)
               Positioned(top: 12, right: 12, child: _InfoChip(fpsText)),
-            if (geometryText != null)
-              Positioned(top: 12, left: 12, child: _InfoChip(geometryText!)),
+            if (badge != null && isCameraAvailable)
+              Positioned(top: 12, left: 12, child: badge!),
             if (isCameraAvailable)
               Positioned(
                 bottom: 12,
@@ -233,7 +287,7 @@ class _InfoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: Colors.black54,
         borderRadius: BorderRadius.circular(12),
@@ -242,6 +296,7 @@ class _InfoChip extends StatelessWidget {
         text,
         style: const TextStyle(
           color: Colors.white,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
       ),
