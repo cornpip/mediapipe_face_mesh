@@ -377,8 +377,7 @@ the pipeline result as is.
 `gnm_head.dart` gives GNM, Google's 3D head model, as data: a head with
 eyeballs, teeth and tongue, texture coordinates and 68 expressions, in
 canonical face space (centimeters, the face looking along +z, y up). The
-package does not draw it. This library is experimental and its API may
-change in a minor release.
+package does not draw it.
 
 The average head is built in and needs no download:
 
@@ -386,7 +385,7 @@ The average head is built in and needs no download:
 import 'package:mediapipe_face_mesh/gnm_head.dart';
 import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart';
 
-final GnmHeadRig rig = GnmHeadRig.average(); // The skin. Other parts by name.
+final GnmHeadRig rig = GnmHeadRig.average(); // the skin, or pass `part`
 final GnmMesh mesh = rig.neutral; // positions, triangles, triangleUvs
 final Float32List moved = Float32List(mesh.positions.length);
 
@@ -402,10 +401,8 @@ centimeters for each vertex.
 
 A head of the person in front of the camera is made from five photos. It
 needs two files, 56 MB in all, that are downloaded once. The files are not
-in the package. They are kept in the `gnm-data-v5` release of this
-repository on GitHub, which is not changed once published. The app needs
-network access to fetch them. An app that serves the files itself passes
-`sources: GnmHeadSources.under(address)`.
+in the package. The app needs network access to fetch them. An app that
+serves the files itself passes `sources: GnmHeadSources.under(address)`.
 
 ```dart
 final GnmHeadFiles files = await GnmHeadFiles.download();
@@ -414,7 +411,18 @@ final GnmLandmarker landmarker =
 
 // For each of GnmHeadScan.steps, on a frame GnmHeadScan.offer accepts:
 final GnmImage photo = gnmUprightImage(frame, rotationDegrees);
-final GnmLandmarks found = landmarker.detect(photo)!;
+
+// The points of that frame's FaceMeshResult, as x, y in pixels.
+final Float32List mesh = Float32List(meshResult.landmarks.length * 2);
+for (int i = 0; i < meshResult.landmarks.length; i++) {
+  mesh[i * 2] = meshResult.landmarks[i].x * photo.width;
+  mesh[i * 2 + 1] = meshResult.landmarks[i].y * photo.height;
+}
+final GnmLandmarks found = landmarker.detectIn(
+  photo,
+  gnmFaceMeshRegion(mesh)!,
+  refinements: 1,
+)!;
 photos.add(
   GnmPhotoLandmarks(found.points, found.pixelSigmas, photo.width, photo.height),
 );
@@ -425,12 +433,19 @@ final GnmHeadExpressions expressions = GnmHeadExpressions.parse(fitData);
 final GnmHeadRig rig = GnmHeadRig(head, expressions: expressions);
 ```
 
-That rig is GNM's whole head, 17,821 vertices and 35,324 triangles. Pass
-`parts` for some of it. `GnmHeadTracker` finds the head in each frame from
-the face mesh points, after `calibrate` has seen one frame with GNM's
-landmarks, and `GnmHeadView.fromPose` is its view.
+`detectIn` runs the landmark model where the face mesh has found the face.
+`detect` finds the face itself, for a picture with no face mesh result, and
+takes several runs of the model.
 
-The blendshapes have nothing for the tongue. GNM's landmarks do:
+The rig is GNM's whole head, 17,821 vertices and 35,324 triangles. Pass
+`parts` for some of it.
+
+`GnmHeadTracker` follows the head from the face mesh points, after
+`calibrate` has seen GNM's landmarks of one frame. `GnmHeadView.fromPose`
+is its view. Tracking does not run the landmark model.
+
+The blendshapes have nothing for the tongue. GNM's landmarks do. For a
+tracked head, `gnmHeadRegion` gives the region and one run is enough:
 
 ```dart
 final GnmLandmarks? found = landmarker.detectIn(
@@ -445,10 +460,6 @@ final Float64List weights = gnmExpressionWeights(blendshapes);
 tongue?.writeInto(weights);
 rig.shapeBy(weights, into: moved); // leftEye and rightEye turn the eyes
 ```
-
-`detectIn` runs the landmark model once where the tracker says the head
-is. `detect` searches the picture and runs it several times. Either is
-far slower than the rest, so run it on the frames that need it.
 
 The example's 3D Head demo scans a head, tracks it and draws it on a
 canvas.
