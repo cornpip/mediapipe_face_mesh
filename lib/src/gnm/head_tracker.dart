@@ -155,6 +155,9 @@ GnmHeadPose solveHeadPose(
 /// Those points are not GNM's, so [calibrate] first learns which place on
 /// this head each of them is, from one frame where GNM's own landmarks say
 /// exactly where the head is. After that [track] needs only the mesh points.
+///
+/// The mesh points must be of the picture as [gnmUprightImage] gives it, so
+/// from a face mesh run without `mirrorHorizontal`.
 @experimental
 class GnmHeadTracker {
   /// Creates a tracker for [head]. Call [calibrate] before [track].
@@ -423,6 +426,9 @@ Float64List _rodrigues(double x, double y, double z) {
 /// little. It is less exact than [gnmHeadRegion]. One of
 /// [GnmLandmarker.detectIn]'s `refinements` makes up for that. Null when
 /// [mesh] holds no point.
+///
+/// The points must be of the picture as [gnmUprightImage] gives it, so
+/// from a face mesh run without `mirrorHorizontal`.
 @experimental
 GnmRegion? gnmFaceMeshRegion(Float32List mesh) {
   double left = double.infinity, top = double.infinity;

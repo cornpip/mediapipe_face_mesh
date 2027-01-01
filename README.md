@@ -434,8 +434,9 @@ final GnmHeadRig rig = GnmHeadRig(head, expressions: expressions);
 ```
 
 `detectIn` runs the landmark model where the face mesh has found the face.
-`detect` finds the face itself, for a picture with no face mesh result, and
-takes several runs of the model.
+The face mesh must run without `mirrorHorizontal` for this, since the
+photo is not mirrored. `detect` finds the face itself, for a picture with
+no face mesh result, and takes several runs of the model.
 
 The rig is GNM's whole head, 17,821 vertices and 35,324 triangles. Pass
 `parts` for some of it.
