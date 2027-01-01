@@ -402,11 +402,9 @@ centimeters for each vertex.
 
 A head of the person in front of the camera is made from five photos. It
 needs two files, 56 MB in all, that are downloaded once. The files are not
-in the package. They are kept in the `gnm-data-v5` release of this repository on
-GitHub, which is not changed once published. `glr_edge_xxs.tflite` is GNM's
-published landmark model and `gnm_fit.bin` is made by
-`tool/make_gnm_head_data.py`. The app needs network access to fetch them.
-An app that serves the files itself passes
+in the package. They are kept in the `gnm-data-v5` release of this
+repository on GitHub, which is not changed once published. The app needs
+network access to fetch them. An app that serves the files itself passes
 `sources: GnmHeadSources.under(address)`.
 
 ```dart
@@ -451,25 +449,6 @@ rig.shapeBy(weights, into: moved); // leftEye and rightEye turn the eyes
 `detectIn` runs the landmark model once where the tracker says the head
 is. `detect` searches the picture and runs it several times. Either is
 far slower than the rest, so run it on the frames that need it.
-
-What is estimated:
-
-- The fit is this package's own, lighter than GNM's fitter. Its test
-  compares it with a Python version of the same method, and the tracker's
-  with a known pose. Both need the fit data and are skipped without it.
-- Expressions: MediaPipe's 52 blendshapes and GNM's 68 expressions are
-  different sets, matched by hand in `gnmExpressionSources`.
-- Gaze: `GnmEyeGaze.of` takes a blendshape score of 1 as 30 degrees
-  sideways and 25 up or down, which are round figures.
-- Tongue: the test of `fitGnmTongue` uses landmarks made from the head
-  itself. It has not been tested on photos, so its accuracy on a real
-  tongue is not known.
-- The built-in average head is smaller than GNM's. See
-  `GnmHeadRig.average`.
-
-Shaping and projecting the whole head takes well under a millisecond.
-The landmark model is the slow part, about 80 ms a run on a Galaxy S23+
-in a debug build.
 
 The example's 3D Head demo scans a head, tracks it and draws it on a
 canvas.

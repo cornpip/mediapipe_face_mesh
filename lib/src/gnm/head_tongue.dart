@@ -65,7 +65,7 @@ class GnmTongueFit {
   }
 }
 
-/// Finds how far the tongue is out, and which way, from GNM's landmarks.
+/// Estimates where the tongue is from GNM's landmarks.
 ///
 /// MediaPipe's blendshapes say nothing about the tongue. GNM's landmarks
 /// do: 66 of the 729 are on it. This moves [head]'s tongue and jaw with
@@ -82,9 +82,9 @@ class GnmTongueFit {
 /// * The landmark model guesses where a tongue inside a closed mouth is,
 ///   and is as sure of that guess as of a tongue it sees. A result near
 ///   zero means the tongue is not out, not that it was seen.
-/// * One picture has no depth. Straight at the camera, a tongue pushed
-///   forward and a tongue pointed down look alike, so [GnmTongueFit.out] and
-///   [GnmTongueFit.down] are less sure each alone than together.
+/// * Left, right and down are the surest. Straight out is unsteady from
+///   frame to frame.
+/// * A tongue that is raised, or only a little way out, is not found.
 /// * It needs the landmark model run on the frame, with
 ///   [GnmLandmarker.detectIn] or [GnmLandmarker.detect], which costs
 ///   far more than this fit.
