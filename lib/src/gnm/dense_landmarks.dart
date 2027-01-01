@@ -182,18 +182,23 @@ class GnmLandmarker {
   ///
   /// [roi] should hold the whole head with some room around it, as
   /// [GnmRegion.around] the head's landmarks does. Null when what the model
-  /// finds there is not a face in the photo.
+  /// finds there is not a face in the photo. A refinement that finds none
+  /// is left out, and the landmarks before it are returned.
   GnmLandmarks? detectIn(GnmImage image, GnmRegion roi, {int refinements = 0}) {
     GnmLandmarks prediction = _predict(image, roi);
     _Box? box = _Box.around(prediction.points, image);
-    int passes = 1;
-    for (int step = 0; step < refinements && box != null; step++) {
-      prediction = _predict(image, box.roi);
-      box = _Box.around(prediction.points, image);
-      passes++;
-    }
     if (box == null) {
       return null;
+    }
+    int passes = 1;
+    for (int step = 0; step < refinements; step++) {
+      final GnmLandmarks refined = _predict(image, box!.roi);
+      passes++;
+      box = _Box.around(refined.points, image);
+      if (box == null) {
+        break;
+      }
+      prediction = refined;
     }
     return GnmLandmarks(
       prediction.points,
